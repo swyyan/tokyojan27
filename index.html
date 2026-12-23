@@ -331,15 +331,25 @@
             required
             class="flex-1 text-sm px-3 py-2 rounded-xl bg-cream border border-amber-200 focus:outline-none focus:ring-2 focus:ring-warmGold"
           />
-          <input
-            id="custom-exp-jpy"
-            type="number"
-            min="1"
-            step="1"
-            placeholder="金額 (JPY)"
-            required
-            class="w-full sm:w-32 text-sm px-3 py-2 rounded-xl bg-cream border border-amber-200 focus:outline-none focus:ring-2 focus:ring-warmGold"
-          />
+          <div class="flex gap-2">
+            <select
+              id="custom-exp-currency"
+              onchange="document.getElementById('custom-exp-amount').placeholder = this.value === 'HKD' ? '金額 (HKD)' : '金額 (JPY)'"
+              class="px-3 py-2 text-sm font-bold text-navy rounded-xl bg-warmGoldSoft border border-warmGold/50 focus:outline-none focus:ring-2 focus:ring-warmGold cursor-pointer"
+            >
+              <option value="JPY">JPY ¥</option>
+              <option value="HKD">HKD $</option>
+            </select>
+            <input
+              id="custom-exp-amount"
+              type="number"
+              min="1"
+              step="any"
+              placeholder="金額 (JPY)"
+              required
+              class="w-full sm:w-32 text-sm px-3 py-2 rounded-xl bg-cream border border-amber-200 focus:outline-none focus:ring-2 focus:ring-warmGold"
+            />
+          </div>
           <button
             type="submit"
             class="px-4 py-2 rounded-xl bg-winterRed text-white text-sm font-bold hover:bg-red-700 transition shrink-0"
@@ -1272,6 +1282,20 @@
       showToast('行程進度已同步');
     };
 
+    window.updateActivityTime = function (day, id, newTime) {
+      const trimmed = (newTime || '').trim();
+      const updatedDays = JSON.parse(JSON.stringify(itineraryDays));
+      const dayObj = updatedDays.find((d) => d.day === day);
+      if (!dayObj) return;
+      const act = dayObj.activities.find((a) => a.id === id);
+      if (!act) return;
+      if (act.time === trimmed) return;
+      act.time = trimmed;
+      pushSharedState({ itineraryDays: updatedDays });
+      renderItinerary();
+      showToast('時間已更新並同步');
+    };
+
     window.resetDayProgress = function () {
       const targetDays = selectedDay === 'all' ? itineraryDays : itineraryDays.filter((d) => d.day === selectedDay);
       const updated = { ...sharedState.checkedActivities };
@@ -1376,9 +1400,16 @@
 
                     <div class="flex-1 min-w-0">
                       <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-navy text-white">
-                          ${act.time}
-                        </span>
+                        <input
+                          type="text"
+                          value="${(act.time || '').replace(/"/g, '&quot;')}"
+                          aria-label="修改時段"
+                          title="點擊直接修改時間，離開輸入框自動同步"
+                          onchange="window.updateActivityTime(${dayObj.day}, '${act.id}', this.value)"
+                          onkeydown="if(event.key==='Enter'){this.blur();}"
+                          onclick="event.stopPropagation()"
+                          class="w-32 sm:w-36 px-2.5 py-0.5 rounded-full text-xs font-bold bg-navy text-white border border-transparent hover:border-warmGold focus:bg-white focus:text-navy focus:border-warmGold focus:outline-none transition text-center"
+                        />
                         <div class="flex items-center gap-1.5 text-xs">
                           <span class="px-2 py-0.5 rounded-md bg-creamDark text-navy font-medium">${act.payment || '未指定'}</span>
                           <span class="px-2 py-0.5 rounded-md font-bold ${
@@ -1909,20 +1940,25 @@
     window.addCustomExpense = function (e) {
       e.preventDefault();
       const nameEl = document.getElementById('custom-exp-name');
-      const jpyEl = document.getElementById('custom-exp-jpy');
+      const amountEl = document.getElementById('custom-exp-amount');
+      const currEl = document.getElementById('custom-exp-currency');
       const name = nameEl.value.trim();
-      const jpy = parseInt(jpyEl.value, 10);
-      if (!name || isNaN(jpy) || jpy <= 0) return;
+      const amount = parseFloat(amountEl.value);
+      const currency = currEl ? currEl.value : 'JPY';
+      if (!name || isNaN(amount) || amount <= 0) return;
+
+      const rate = sharedState.exchangeRate || 0.052;
+      const jpy = currency === 'HKD' ? Math.round(amount / rate) : Math.round(amount);
 
       const updated = [
         ...sharedState.customExpenses,
-        { id: `exp-${Date.now()}`, name, jpy },
+        { id: `exp-${Date.now()}`, name, jpy, currency, origAmount: amount },
       ];
       nameEl.value = '';
-      jpyEl.value = '';
+      amountEl.value = '';
       pushSharedState({ customExpenses: updated });
       renderBudget();
-      showToast('已新增共同開支');
+      showToast(`已新增共同開支（${currency}）`);
     };
 
     window.removeCustomExpense = function (id) {
@@ -1961,24 +1997,33 @@
         `;
       }).join('');
 
-      const customJpy = sharedState.customExpenses.reduce((sum, x) => sum + (Number(x.jpy) || 0), 0);
+      const customJpy = sharedState.customExpenses.reduce((sum, x) => {
+        if (x.currency === 'HKD' && x.origAmount) return sum + Math.round(Number(x.origAmount) / rate);
+        return sum + (Number(x.jpy) || 0);
+      }, 0);
       const customListEl = document.getElementById('custom-expenses-list');
       if (sharedState.customExpenses.length === 0) {
-        customListEl.innerHTML = `<div class="py-3 text-xs text-slate-400 text-center">暫無自訂開支，可在上方新增共同消費項目。</div>`;
+        customListEl.innerHTML = `<div class="py-3 text-xs text-slate-400 text-center">暫無自訂開支，可在上方新增共同消費項目（支援 JPY / HKD）。</div>`;
       } else {
         customListEl.innerHTML = sharedState.customExpenses
-          .map(
-            (x) => `
+          .map((x) => {
+            const isHkdInput = x.currency === 'HKD' && x.origAmount;
+            const displayJpy = isHkdInput ? Math.round(Number(x.origAmount) / rate) : Number(x.jpy);
+            const displayHkd = isHkdInput ? Math.round(Number(x.origAmount)) : Math.round(Number(x.jpy) * rate);
+            return `
               <div class="py-2.5 flex items-center justify-between gap-3">
-                <span class="font-medium text-navy truncate">${x.name.replace(/</g, '&lt;')}</span>
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0 ${isHkdInput ? 'bg-winterRedSoft text-winterRed' : 'bg-creamDark text-navy'}">${isHkdInput ? 'HKD' : 'JPY'}</span>
+                  <span class="font-medium text-navy truncate">${x.name.replace(/</g, '&lt;')}</span>
+                </div>
                 <div class="flex items-center gap-3 shrink-0">
-                  <span class="font-bold text-navy">¥${Number(x.jpy).toLocaleString()}</span>
-                  <span class="text-xs font-bold text-winterRed">HK$${Math.round(x.jpy * rate).toLocaleString()}</span>
+                  <span class="font-bold text-navy">¥${displayJpy.toLocaleString()}</span>
+                  <span class="text-xs font-bold text-winterRed">HK$${displayHkd.toLocaleString()}</span>
                   <button onclick="window.removeCustomExpense('${x.id}')" class="text-xs text-slate-400 hover:text-winterRed font-bold px-1.5">✕</button>
                 </div>
               </div>
-            `
-          )
+            `;
+          })
           .join('');
       }
 
