@@ -1129,32 +1129,35 @@
       }
     }
 
-    async function initFirebase() {
-      try {
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'tokyo-trip-2027-default';
-        if (typeof __firebase_config === 'undefined') {
-          setSyncBadge('offline', '本機預覽模式');
-          return;
-        }
-        const firebaseConfig = JSON.parse(__firebase_config);
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        db = getFirestore(app);
+   async function initFirebase() {
+    try {
+      const appId = typeof __app_id !== 'undefined' ? __app_id : 'tokyo-trip-2027-default';
+      const firebaseConfig = {
+        apiKey: "AIzaSyDDm_GbbnfPO1taKNaUXW9fhW_M5MWjodM",
+        authDomain: "tokyojan27.firebaseapp.com",
+        projectId: "tokyojan27",
+        storageBucket: "tokyojan27.firebasestorage.app",
+        messagingSenderId: "245911037880",
+        appId: "1:245911037880:web:12bca0f481aa73080e114d"
+      };
+      const app = initializeApp(firebaseConfig);
+      const auth = getAuth(app);
+      db = getFirestore(app);
 
-        // RULE 3: Authenticate FIRST before any Firestore operations
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
-        }
-        currentUser = auth.currentUser;
-        if (!currentUser) {
-          setSyncBadge('offline', '未登入');
-          return;
-        }
+      // Authenticate FIRST before any Firestore operations
+      if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+        await signInWithCustomToken(auth, __initial_auth_token);
+      } else {
+        await signInAnonymously(auth);
+      }
+      currentUser = auth.currentUser;
+      if (!currentUser) {
+        setSyncBadge('offline', '未登入');
+        return;
+      }
 
-        // RULE 1: Strict public collaborative path
-        syncDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'tokyo_trip_2027_sync', 'shared_state');
+      // Strict public collaborative path
+      syncDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'tokyo_trip_2027_sync', 'shared_state');
 
         onSnapshot(
           syncDocRef,
