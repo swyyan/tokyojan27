@@ -123,8 +123,16 @@
           <span class="text-[11px] bg-winterRed text-white px-2.5 py-1 rounded-full font-semibold shadow-sm">
             🌅 1月日落約 16:45
           </span>
-          <span class="text-[10px] text-blue-200">
+          <span id="trip-countdown" class="text-[10px] font-bold bg-warmGold/25 text-warmGold border border-warmGold/40 px-2 py-0.5 rounded-full">
+            計算倒數中…
           </span>
+          <button
+            type="button"
+            onclick="window.openPinLockModal(true)"
+            class="text-[10px] text-blue-200 hover:text-white underline cursor-pointer"
+          >
+            🔒 設定密碼鎖
+          </button>
         </div>
       </div>
 
@@ -243,10 +251,30 @@
         </button>
       </div>
 
+      <!-- Mobile Quick Toggle: Itinerary vs Map -->
+      <div class="flex lg:hidden gap-2 bg-creamDark p-1 rounded-xl border border-amber-200/70">
+        <button
+          id="mobile-view-list"
+          type="button"
+          onclick="window.switchMobileItineraryView('list')"
+          class="flex-1 py-2 rounded-lg text-xs font-bold bg-white text-navy shadow-sm transition"
+        >
+          📋 行程列表
+        </button>
+        <button
+          id="mobile-view-map"
+          type="button"
+          onclick="window.switchMobileItineraryView('map')"
+          class="flex-1 py-2 rounded-lg text-xs font-bold text-slate-600 transition"
+        >
+          🗺️ 當日路線地圖
+        </button>
+      </div>
+
       <!-- Itinerary + Interactive Route Map Grid -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div id="itinerary-container" class="lg:col-span-7 space-y-6"></div>
-        <aside class="lg:col-span-5 lg:sticky lg:top-36 bg-white rounded-2xl border border-amber-200/70 shadow-sm overflow-hidden">
+        <aside id="route-map-aside" class="hidden lg:block lg:col-span-5 lg:sticky lg:top-36 bg-white rounded-2xl border border-amber-200/70 shadow-sm overflow-hidden">
           <div class="px-4 py-3 bg-creamDark border-b border-amber-200/70 flex items-center justify-between gap-2">
             <div>
               <h3 id="map-panel-title" class="text-sm font-bold text-navy">🗺️ 每日路線地圖</h3>
@@ -428,6 +456,18 @@
         </form>
         <div id="custom-expenses-list" class="divide-y divide-amber-100 text-sm"></div>
       </div>
+
+      <!-- Auto Settlement Card -->
+      <div class="bg-white rounded-2xl border border-amber-200/70 shadow-sm p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-navy">🤝 自動結算小工具（邊個爭邊個幾多錢）</h3>
+            <p class="text-[11px] text-slate-500 mt-0.5">根據「票券清單」及「共同自訂開支」入面已填寫嘅付款人自動統計（未填付款人嘅項目唔會計入結算）。</p>
+          </div>
+          <span id="settlement-total-hkd" class="text-xs font-bold bg-creamDark text-navy px-2.5 py-1 rounded-full shrink-0">已墊支：HK$0</span>
+        </div>
+        <div id="settlement-container" class="space-y-2 text-xs sm:text-sm"></div>
+      </div>
     </section>
 
     <!-- ==================== TAB 3: PACKING CHECKLIST ==================== -->
@@ -456,12 +496,25 @@
       <div>
         東京 7 日 6 夜冬季自由行手冊 (2027年1月8日 – 1月14日) ・ 住宿：Via Inn Prime Akasaka ・ 雲端即時協作版
       </div>
-      <button
-        onclick="window.openResetConfirmModal()"
-        class="shrink-0 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-winterRed text-blue-100 hover:text-white border border-white/20 transition font-semibold"
-      >
-        ↺ 重設為預設行程
-      </button>
+      <div class="flex flex-wrap items-center justify-center gap-2">
+        <button
+          type="button"
+          onclick="window.exportBackupJson()"
+          class="shrink-0 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-emerald-600 text-blue-100 hover:text-white border border-white/20 transition font-semibold"
+        >
+          📥 匯出備份 (.json)
+        </button>
+        <label class="shrink-0 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-warmGold text-blue-100 hover:text-white border border-white/20 transition font-semibold cursor-pointer">
+          📤 匯入備份
+          <input type="file" accept=".json" class="hidden" onchange="window.importBackupJson(event)" />
+        </label>
+        <button
+          onclick="window.openResetConfirmModal()"
+          class="shrink-0 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-winterRed text-blue-100 hover:text-white border border-white/20 transition font-semibold"
+        >
+          ↺ 重設為預設行程
+        </button>
+      </div>
     </div>
   </footer>
 
@@ -649,6 +702,57 @@
           class="px-4 py-2 rounded-xl bg-winterRed text-white text-xs font-bold hover:bg-red-700 transition"
         >
           確認
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Optional PIN Lock Modal -->
+  <div
+    id="pin-modal"
+    class="fixed inset-0 z-[70] hidden items-center justify-center bg-navy/90 backdrop-blur-sm p-4"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="bg-cream w-full max-w-xs rounded-2xl shadow-2xl border border-amber-200 p-5 text-center space-y-4">
+      <div class="text-3xl">🔐</div>
+      <div>
+        <h3 id="pin-modal-title" class="text-base font-bold text-navy">輸入旅伴通關密碼</h3>
+        <p id="pin-modal-desc" class="text-xs text-slate-500 mt-1">保障私隱，避免外人誤入修改行程</p>
+      </div>
+      <input
+        id="pin-input"
+        type="password"
+        inputmode="numeric"
+        maxlength="6"
+        placeholder="4 位數字密碼"
+        onkeydown="if(event.key==='Enter') window.submitPinCode();"
+        class="w-full text-center tracking-widest text-lg font-bold px-3 py-2.5 rounded-xl bg-white border border-amber-300 focus:outline-none focus:ring-2 focus:ring-warmGold"
+      />
+      <p id="pin-error" class="text-xs text-winterRed font-bold hidden">密碼唔啱，請再試一次</p>
+      <div class="flex flex-col gap-2">
+        <button
+          type="button"
+          onclick="window.submitPinCode()"
+          class="w-full py-2.5 rounded-xl bg-navy text-white text-sm font-bold hover:bg-slateNavy transition"
+        >
+          確認
+        </button>
+        <button
+          id="pin-cancel-btn"
+          type="button"
+          onclick="window.closePinModal()"
+          class="w-full py-2 rounded-xl bg-creamDark text-navy text-xs font-bold hover:bg-amber-200/70 transition"
+        >
+          取消
+        </button>
+        <button
+          id="pin-remove-btn"
+          type="button"
+          onclick="window.removePinCode()"
+          class="hidden w-full py-1.5 text-xs text-winterRed font-bold underline"
+        >
+          移除密碼鎖
         </button>
       </div>
     </div>
@@ -1481,6 +1585,261 @@
         `;
       }).join('');
     }
+
+
+    // ==================== COUNTDOWN ====================
+    function updateTripCountdown() {
+      const el = document.getElementById('trip-countdown');
+      if (!el) return;
+      const start = new Date('2027-01-08T00:00:00+09:00');
+      const end = new Date('2027-01-14T23:59:59+09:00');
+      const now = new Date();
+      if (now < start) {
+        const days = Math.ceil((start - now) / (1000 * 60 * 60 * 24));
+        el.textContent = `✈️ 距離出發仲有 ${days} 日`;
+      } else if (now <= end) {
+        el.textContent = '🎉 旅程進行中！';
+      } else {
+        el.textContent = '❄️ 東京回憶紀錄';
+      }
+    }
+
+    // ==================== MOBILE ITINERARY / MAP TOGGLE ====================
+    window.switchMobileItineraryView = function (mode) {
+      const listEl = document.getElementById('itinerary-container');
+      const mapAside = document.getElementById('route-map-aside');
+      const btnList = document.getElementById('mobile-view-list');
+      const btnMap = document.getElementById('mobile-view-map');
+      if (!listEl || !mapAside) return;
+      if (mode === 'map') {
+        listEl.classList.add('hidden', 'lg:block');
+        mapAside.classList.remove('hidden');
+        btnMap.className = 'flex-1 py-2 rounded-lg text-xs font-bold bg-white text-navy shadow-sm transition';
+        btnList.className = 'flex-1 py-2 rounded-lg text-xs font-bold text-slate-600 transition';
+        setTimeout(() => { if (routeMap) routeMap.invalidateSize(); window.fitRouteMapBounds(); }, 100);
+      } else {
+        listEl.classList.remove('hidden');
+        mapAside.classList.add('hidden', 'lg:block');
+        btnList.className = 'flex-1 py-2 rounded-lg text-xs font-bold bg-white text-navy shadow-sm transition';
+        btnMap.className = 'flex-1 py-2 rounded-lg text-xs font-bold text-slate-600 transition';
+      }
+    };
+
+    // ==================== AUTO SETTLEMENT ====================
+    function renderSettlement(rate, people) {
+      const container = document.getElementById('settlement-container');
+      const totalBadge = document.getElementById('settlement-total-hkd');
+      if (!container) return;
+
+      const paidBy = {};
+      let trackedTotalHkd = 0;
+
+      // Sum ticket payers
+      TICKETS_DATA.forEach((t) => {
+        const payer = (sharedState.ticketPayers && sharedState.ticketPayers[t.id] || '').trim();
+        if (!payer) return;
+        const qty = sharedState.ticketQuantities[t.id] !== undefined ? sharedState.ticketQuantities[t.id] : t.qty;
+        const hkd = Math.round(t.unit * qty * rate);
+        if (hkd <= 0) return;
+        paidBy[payer] = (paidBy[payer] || 0) + hkd;
+        trackedTotalHkd += hkd;
+      });
+
+      // Sum custom expense payers
+      sharedState.customExpenses.forEach((x) => {
+        const payer = (x.payer || '').trim();
+        if (!payer) return;
+        const isHkdInput = x.currency === 'HKD' && x.origAmount;
+        const hkd = isHkdInput ? Math.round(Number(x.origAmount)) : Math.round(Number(x.jpy) * rate);
+        if (hkd <= 0) return;
+        paidBy[payer] = (paidBy[payer] || 0) + hkd;
+        trackedTotalHkd += hkd;
+      });
+
+      if (totalBadge) totalBadge.textContent = `已記錄墊支：HK$${trackedTotalHkd.toLocaleString()}`;
+
+      const names = Object.keys(paidBy);
+      if (names.length === 0) {
+        container.innerHTML = `<div class="p-3 rounded-xl bg-cream text-slate-500 text-xs text-center">喺上方「票券清單」或「共同自訂開支」填寫付款人名字後，呢度會自動計出每人墊支同應收／應付差額。</div>`;
+        return;
+      }
+
+      // If fewer names than splitPeople, add placeholder participants so per-person share is clear
+      const allParticipants = [...names];
+      while (allParticipants.length < people) {
+        allParticipants.push(`旅伴 ${allParticipants.length + 1}`);
+      }
+
+      const fairShare = trackedTotalHkd / allParticipants.length;
+      const balances = allParticipants.map((name) => ({
+        name,
+        paid: paidBy[name] || 0,
+        diff: (paidBy[name] || 0) - fairShare,
+      }));
+
+      const debtors = balances.filter((b) => b.diff < -0.5).map((b) => ({ name: b.name, amount: -b.diff })).sort((a, b) => b.amount - a.amount);
+      const creditors = balances.filter((b) => b.diff > 0.5).map((b) => ({ name: b.name, amount: b.diff })).sort((a, b) => b.amount - a.amount);
+
+      const transfers = [];
+      let i = 0, j = 0;
+      while (i < debtors.length && j < creditors.length) {
+        const payAmt = Math.min(debtors[i].amount, creditors[j].amount);
+        if (payAmt >= 1) {
+          transfers.push({ from: debtors[i].name, to: creditors[j].name, amount: Math.round(payAmt) });
+        }
+        debtors[i].amount -= payAmt;
+        creditors[j].amount -= payAmt;
+        if (debtors[i].amount < 0.5) i++;
+        if (creditors[j].amount < 0.5) j++;
+      }
+
+      const summaryRows = balances.map((b) => `
+        <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-cream/70 border border-amber-100">
+          <span class="font-bold text-navy">👤 ${b.name}</span>
+          <div class="flex items-center gap-3 text-xs">
+            <span class="text-slate-600">已墊付 <b class="text-navy">HK$${Math.round(b.paid).toLocaleString()}</b></span>
+            <span class="font-bold ${b.diff >= 0 ? 'text-emerald-700' : 'text-winterRed'}">
+              ${b.diff >= 0 ? `應收 +HK$${Math.round(b.diff).toLocaleString()}` : `應付 -HK$${Math.round(-b.diff).toLocaleString()}`}
+            </span>
+          </div>
+        </div>
+      `).join('');
+
+      const transferRows = transfers.length
+        ? transfers.map((t) => `
+            <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-warmGoldSoft border border-warmGold/40 font-bold text-navy text-xs sm:text-sm">
+              <span>💸 ${t.from} <span class="text-slate-500 font-normal">應付俾</span> ${t.to}</span>
+              <span class="text-winterRed">HK$${t.amount.toLocaleString()}</span>
+            </div>
+          `).join('')
+        : `<div class="text-xs text-emerald-700 font-bold text-center py-1">✅ 目前各人已平均分擔，無需找數！</div>`;
+
+      container.innerHTML = `<div class="space-y-1.5">${summaryRows}</div><div class="pt-2 border-t border-amber-100 space-y-1.5"><div class="text-[11px] font-bold text-slate-500">建議結算轉帳：</div>${transferRows}</div>`;
+    }
+
+    // ==================== JSON BACKUP EXPORT / IMPORT ====================
+    window.exportBackupJson = function () {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        sharedState: { ...sharedState, itineraryDays },
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `tokyo2027-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('已下載備份檔案 (.json)');
+    };
+
+    window.importBackupJson = function (e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          const data = parsed.sharedState || parsed;
+          if (!data.itineraryDays || !Array.isArray(data.itineraryDays)) {
+            showToast('備份格式不正確');
+            return;
+          }
+          pushSharedState({
+            checkedActivities: data.checkedActivities || {},
+            checkedPacking: data.checkedPacking || {},
+            dayNotes: data.dayNotes || {},
+            exchangeRate: typeof data.exchangeRate === 'number' ? data.exchangeRate : 0.052,
+            splitPeople: typeof data.splitPeople === 'number' ? data.splitPeople : 2,
+            ticketQuantities: data.ticketQuantities || sharedState.ticketQuantities,
+            ticketPayers: data.ticketPayers || {},
+            customExpenses: Array.isArray(data.customExpenses) ? data.customExpenses : [],
+            itineraryDays: data.itineraryDays,
+          });
+          renderItinerary();
+          renderOverview();
+          renderBudget();
+          renderPacking();
+          showToast('已還原備份並同步');
+        } catch (err) {
+          showToast('讀取備份失敗');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    };
+
+    // ==================== OPTIONAL PIN LOCK ====================
+    const PIN_KEY = 'tokyo2027_pin_code';
+    const PIN_UNLOCK_KEY = 'tokyo2027_pin_unlocked';
+    let pinMode = 'unlock'; // 'unlock' | 'set'
+
+    window.openPinLockModal = function (isSetting = false) {
+      pinMode = isSetting ? 'set' : 'unlock';
+      const modal = document.getElementById('pin-modal');
+      const title = document.getElementById('pin-modal-title');
+      const desc = document.getElementById('pin-modal-desc');
+      const input = document.getElementById('pin-input');
+      const err = document.getElementById('pin-error');
+      const cancelBtn = document.getElementById('pin-cancel-btn');
+      const removeBtn = document.getElementById('pin-remove-btn');
+      const savedPin = localStorage.getItem(PIN_KEY);
+
+      input.value = '';
+      err.classList.add('hidden');
+      if (pinMode === 'set') {
+        title.textContent = savedPin ? '變更本機密碼鎖' : '設定本機密碼鎖';
+        desc.textContent = '設定後，呢部裝置每次開啟網頁需要輸入密碼（輸入 4–6 位數字）';
+        cancelBtn.classList.remove('hidden');
+        removeBtn.classList.toggle('hidden', !savedPin);
+      } else {
+        title.textContent = '輸入旅伴通關密碼';
+        desc.textContent = '保障私隱，避免外人誤入修改行程';
+        cancelBtn.classList.add('hidden');
+        removeBtn.classList.add('hidden');
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => input.focus(), 50);
+    };
+
+    window.closePinModal = function () {
+      const modal = document.getElementById('pin-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    window.submitPinCode = function () {
+      const val = document.getElementById('pin-input').value.trim();
+      const err = document.getElementById('pin-error');
+      if (pinMode === 'set') {
+        if (val.length < 4) {
+          err.textContent = '請輸入最少 4 位數字密碼';
+          err.classList.remove('hidden');
+          return;
+        }
+        localStorage.setItem(PIN_KEY, val);
+        sessionStorage.setItem(PIN_UNLOCK_KEY, '1');
+        window.closePinModal();
+        showToast('已啟用密碼鎖 🔒');
+      } else {
+        const saved = localStorage.getItem(PIN_KEY);
+        if (val === saved) {
+          sessionStorage.setItem(PIN_UNLOCK_KEY, '1');
+          window.closePinModal();
+        } else {
+          err.textContent = '密碼唔啱，請再試一次';
+          err.classList.remove('hidden');
+        }
+      }
+    };
+
+    window.removePinCode = function () {
+      localStorage.removeItem(PIN_KEY);
+      sessionStorage.removeItem(PIN_UNLOCK_KEY);
+      window.closePinModal();
+      showToast('已移除密碼鎖');
+    };
 
     // ==================== NAVIGATION ====================
     window.switchMainTab = function (tab) {
@@ -2346,6 +2705,7 @@
       document.getElementById('summary-grand-hkd').textContent = `≈ HK$${grandHkd.toLocaleString()}`;
       const perEl = document.getElementById('summary-per-person');
       if (perEl) perEl.textContent = `人均 (${people}人) ≈ HK$${Math.round(grandHkd / people).toLocaleString()}`;
+      renderSettlement(rate, people);
     }
 
     // ==================== PACKING CHECKLIST ====================
@@ -2397,6 +2757,10 @@
       renderOverview();
       renderBudget();
       renderPacking();
+      updateTripCountdown();
+      if (localStorage.getItem(PIN_KEY) && sessionStorage.getItem(PIN_UNLOCK_KEY) !== '1') {
+        window.openPinLockModal(false);
+      }
       initFirebase();
     });
   </script>
