@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>東京 7 日 6 夜冬季自由行手冊 (雲端即時同步版)</title>
+  <title>東京 7 日 6 夜冬季自由行手冊</title>
   <!-- Load Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Load Google Fonts: Noto Sans TC & Inter -->
@@ -410,7 +410,7 @@
       <!-- Shared Custom Expenses -->
       <div class="bg-white rounded-2xl border border-amber-200/70 shadow-sm p-4 space-y-3">
         <div class="flex items-center justify-between">
-          <h3 class="text-sm font-bold text-navy">🧾 共同自訂開支紀錄（餐廳／包車／手信）</h3>
+          <h3 class="text-sm font-bold text-navy">🧾 共同自訂開支紀錄</h3>
           <span class="text-[11px] text-slate-500">所有旅伴均可新增或刪除</span>
         </div>
         <form onsubmit="window.addCustomExpense(event)" class="flex flex-col sm:flex-row sm:flex-wrap gap-2">
@@ -430,7 +430,7 @@
           <input
             id="custom-exp-name"
             type="text"
-            placeholder="項目名稱（例如：敘敘苑晚餐）"
+            placeholder="項目名稱"
             required
             class="flex-1 min-w-[160px] text-sm px-3 py-2 rounded-xl bg-cream border border-amber-200 focus:outline-none focus:ring-2 focus:ring-warmGold"
           />
@@ -474,7 +474,7 @@
       <div class="bg-white rounded-2xl border border-amber-200/70 shadow-sm p-4 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <h3 class="text-sm font-bold text-navy">🤝 自動結算小工具（邊個爭邊個幾多錢）</h3>
+            <h3 class="text-sm font-bold text-navy">🤝 自動結算小工具</h3>
             <p class="text-[11px] text-slate-500 mt-0.5">根據「票券清單」及「共同自訂開支」入面已填寫嘅付款人自動統計（未填付款人嘅項目唔會計入結算）。</p>
           </div>
           <span id="settlement-total-hkd" class="text-xs font-bold bg-creamDark text-navy px-2.5 py-1 rounded-full shrink-0">已墊支：HK$0</span>
@@ -509,13 +509,14 @@
 
     </section>
 
-    <!-- ==================== TAB 3: PACKING CHECKLIST ==================== -->
-    <section id="panel-packing" class="hidden space-y-4">
-      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-amber-200/70 shadow-sm">
-        <div class="flex items-center justify-between gap-3 mb-4 pb-3 border-b border-amber-100">
+    <!-- ==================== TAB 3: PACKING & TIPS ==================== -->
+    <section id="panel-packing" class="hidden space-y-5">
+      <!-- Section 1: Editable Packing List (裝備清單) -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-amber-200/70 shadow-sm space-y-4">
+        <div class="flex items-center justify-between gap-3 pb-3 border-b border-amber-100">
           <div>
-            <h2 class="text-base font-bold text-navy">🧳 行前裝備與預訂清單（共享同步）</h2>
-            <p class="text-xs text-slate-500 mt-0.5">任何一人打勾，所有同行旅伴的畫面都會即時更新。</p>
+            <h2 class="text-base font-bold text-navy">🧳 裝備清單（可新增／編輯／分配邊個帶）</h2>
+            <p class="text-xs text-slate-500 mt-0.5">直接點擊項目文字或「邊個帶」即可修改，打勾與變更會即時雲端同步。</p>
           </div>
           <span
             id="packing-progress"
@@ -524,7 +525,59 @@
             0 / 0
           </span>
         </div>
+
+        <!-- Add New Gear Form -->
+        <form onsubmit="window.addPackingItem(event)" class="flex flex-col sm:flex-row sm:flex-wrap gap-2 bg-cream/60 p-3 rounded-xl border border-amber-200/60">
+          <select
+            id="new-pack-category"
+            aria-label="裝備分類"
+            class="w-full sm:w-28 text-xs sm:text-sm font-bold text-navy px-2.5 py-2 rounded-xl bg-white border border-amber-200 focus:outline-none focus:ring-2 focus:ring-warmGold cursor-pointer"
+          >
+            <option value="冬季裝備">冬季裝備</option>
+            <option value="證件支付">證件支付</option>
+            <option value="電子產品">電子產品</option>
+            <option value="個人護理">個人護理</option>
+            <option value="其他">其他</option>
+          </select>
+          <input
+            id="new-pack-text"
+            type="text"
+            placeholder="新增裝備項目（例如：轉插頭、行動電源）"
+            required
+            class="flex-1 min-w-[160px] text-xs sm:text-sm px-3 py-2 rounded-xl bg-white border border-amber-200 focus:outline-none focus:ring-2 focus:ring-warmGold"
+          />
+          <input
+            id="new-pack-owner"
+            type="text"
+            placeholder="邊個帶？（如 Regina）"
+            class="w-full sm:w-36 text-xs sm:text-sm px-3 py-2 rounded-xl bg-white border border-amber-200 focus:outline-none focus:ring-2 focus:ring-warmGold"
+          />
+          <button
+            type="submit"
+            class="px-4 py-2 rounded-xl bg-navy text-white text-xs sm:text-sm font-bold hover:bg-slateNavy transition shrink-0"
+          >
+            ＋ 新增裝備
+          </button>
+        </form>
+
         <div id="packing-list-container" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Section 2: Tips & Booking Confirmations (貼士與預訂提醒) -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-amber-200/70 shadow-sm space-y-4">
+        <div class="flex items-center justify-between gap-3 pb-3 border-b border-amber-100">
+          <div>
+            <h2 class="text-base font-bold text-navy">💡 預訂確認與行程貼士（共享同步）</h2>
+            <p class="text-xs text-slate-500 mt-0.5">出發前確認各項預訂 QR Code 及冬季景點注意事項。</p>
+          </div>
+          <span
+            id="tips-progress"
+            class="text-xs font-bold bg-warmGoldSoft text-amber-900 border border-warmGold/40 px-3 py-1 rounded-full shrink-0"
+          >
+            0 / 0
+          </span>
+        </div>
+        <div id="tips-list-container" class="space-y-2.5"></div>
       </div>
     </section>
   </main>
@@ -1304,15 +1357,18 @@
       { id: 't9', name: '東京晴空塔套票', day: 'Day 1', unit: 3200, qty: 1, note: '預購 18:00 / 18:30 夜景時段' },
     ];
 
-    const PACKING_ITEMS = [
+    const DEFAULT_GEAR_ITEMS = [
+      { id: 'p5', category: '冬季裝備', text: '洋蔥式保暖衣物：發熱內衣、毛衣／抓絨、防風羽絨', owner: '' },
+      { id: 'p6', category: '冬季裝備', text: '防滑靴或深紋運動鞋（輕井澤路面易結冰）', owner: '' },
+      { id: 'p7', category: '冬季裝備', text: '觸控手套、頸巾、冷帽、暖包、保濕潤唇膏與護手霜', owner: '' },
+      { id: 'p8', category: '證件支付', text: '實體護照正本（免稅必備）及手機版 Suica 測試增值', owner: '' },
+    ];
+
+    const TIPS_ITEMS = [
       { id: 'p1', category: '預訂確認', text: 'JR 北陸新幹線電子票（東京⇄輕井澤）並綁定手機 Suica' },
       { id: 'p2', category: '預訂確認', text: '淺草和服租借預約確認信（1月11日 09:00）' },
       { id: 'p3', category: '預訂確認', text: '箱根浪漫特快 10:00am 電子特急券（去程已訂 ✅）' },
       { id: 'p4', category: '預訂確認', text: 'SHIBUYA SKY（15:40 時段）及東京晴空塔套票 QR Code' },
-      { id: 'p5', category: '冬季裝備', text: '洋蔥式保暖衣物：發熱內衣、毛衣／抓絨、防風羽絨' },
-      { id: 'p6', category: '冬季裝備', text: '防滑靴或深紋運動鞋（輕井澤路面易結冰）' },
-      { id: 'p7', category: '冬季裝備', text: '觸控手套、頸巾、冷帽、暖包、保濕潤唇膏與護手霜' },
-      { id: 'p8', category: '證件支付', text: '實體護照正本（免稅必備）及手機版 Suica 測試增值' },
       { id: 'p9', category: '景點規定', text: '準備 ¥100 硬幣（SHIBUYA SKY 頂樓免費儲物櫃寄存用）' },
     ];
 
@@ -1334,6 +1390,7 @@
       ticketQuantities: {},
       ticketPayers: {},
       customExpenses: [],
+      packingItems: null,
       sharedPin: '',
       itineraryDays: null,
     };
@@ -1364,6 +1421,7 @@
         if (parsed.ticketQuantities) sharedState.ticketQuantities = { ...sharedState.ticketQuantities, ...parsed.ticketQuantities };
         if (parsed.ticketPayers) sharedState.ticketPayers = { ...sharedState.ticketPayers, ...parsed.ticketPayers };
         if (Array.isArray(parsed.customExpenses)) sharedState.customExpenses = parsed.customExpenses;
+        if (Array.isArray(parsed.packingItems)) sharedState.packingItems = parsed.packingItems;
         if (typeof parsed.sharedPin === 'string') sharedState.sharedPin = parsed.sharedPin;
         if (Array.isArray(parsed.itineraryDays) && parsed.itineraryDays.length > 0) {
           itineraryDays = parsed.itineraryDays;
@@ -1465,6 +1523,7 @@
               sharedState.ticketQuantities = { ...sharedState.ticketQuantities, ...(data.ticketQuantities || {}) };
               sharedState.ticketPayers = { ...sharedState.ticketPayers, ...(data.ticketPayers || {}) };
               sharedState.customExpenses = Array.isArray(data.customExpenses) ? data.customExpenses : [];
+              if (Array.isArray(data.packingItems)) sharedState.packingItems = data.packingItems;
               sharedState.sharedPin = typeof data.sharedPin === 'string' ? data.sharedPin : '';
               if (sharedState.sharedPin) {
                 localStorage.setItem(PIN_KEY, sharedState.sharedPin);
@@ -2021,6 +2080,7 @@
             ticketQuantities: data.ticketQuantities || sharedState.ticketQuantities,
             ticketPayers: data.ticketPayers || {},
             customExpenses: Array.isArray(data.customExpenses) ? data.customExpenses : [],
+            packingItems: Array.isArray(data.packingItems) ? data.packingItems : null,
             itineraryDays: data.itineraryDays,
           });
           renderItinerary();
@@ -3058,7 +3118,12 @@
       renderSettlement(rate, people);
     }
 
-    // ==================== PACKING CHECKLIST ====================
+    // ==================== PACKING & TIPS ====================
+    function getPackingItems() {
+      if (Array.isArray(sharedState.packingItems)) return sharedState.packingItems;
+      return JSON.parse(JSON.stringify(DEFAULT_GEAR_ITEMS));
+    }
+
     window.togglePacking = function (id) {
       const updated = { ...sharedState.checkedPacking, [id]: !sharedState.checkedPacking[id] };
       pushSharedState({ checkedPacking: updated });
@@ -3066,33 +3131,145 @@
       showToast('清單狀態已同步');
     };
 
+    window.addPackingItem = function (e) {
+      e.preventDefault();
+      const catEl = document.getElementById('new-pack-category');
+      const textEl = document.getElementById('new-pack-text');
+      const ownerEl = document.getElementById('new-pack-owner');
+      const category = catEl ? catEl.value : '冬季裝備';
+      const text = textEl.value.trim();
+      const owner = ownerEl ? ownerEl.value.trim() : '';
+      if (!text) return;
+
+      const items = getPackingItems();
+      items.push({ id: `gear-${Date.now()}`, category, text, owner });
+      textEl.value = '';
+      if (ownerEl) ownerEl.value = '';
+      pushSharedState({ packingItems: items });
+      renderPacking();
+      showToast('已新增裝備並同步');
+    };
+
+    window.updatePackingItemField = function (id, field, value) {
+      const items = getPackingItems();
+      const target = items.find((item) => item.id === id);
+      if (!target) return;
+      const trimmed = (value || '').trim();
+      if (target[field] === trimmed) return;
+      target[field] = trimmed;
+      pushSharedState({ packingItems: items });
+      renderPacking();
+      showToast('裝備已更新並同步');
+    };
+
+    window.removePackingItem = function (id) {
+      const items = getPackingItems().filter((item) => item.id !== id);
+      const updatedChecked = { ...sharedState.checkedPacking };
+      delete updatedChecked[id];
+      pushSharedState({ packingItems: items, checkedPacking: updatedChecked });
+      renderPacking();
+      showToast('已刪除裝備並同步');
+    };
+
     function renderPacking() {
-      let done = 0;
-      document.getElementById('packing-list-container').innerHTML = PACKING_ITEMS.map((item) => {
-        const isDone = !!sharedState.checkedPacking[item.id];
-        if (isDone) done++;
-        return `
-          <label class="flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition ${
-            isDone ? 'bg-creamDark border-amber-200 opacity-70' : 'bg-cream/40 border-amber-200/70 hover:bg-creamDark/60'
-          }">
-            <input
-              type="checkbox"
-              ${isDone ? 'checked' : ''}
-              onchange="window.togglePacking('${item.id}')"
-              class="mt-0.5 h-5 w-5 rounded border-amber-300 text-winterRed focus:ring-winterRed shrink-0"
-            />
-            <div class="flex-1 min-w-0">
-              <span class="inline-block text-[11px] font-bold text-winterRed bg-winterRedSoft px-2 py-0.5 rounded-full mb-1">
-                ${item.category}
-              </span>
-              <p class="text-sm text-navy leading-snug ${isDone ? 'line-through text-slate-500' : ''}">
-                ${item.text}
-              </p>
-            </div>
-          </label>
-        `;
-      }).join('');
-      document.getElementById('packing-progress').textContent = `${done} / ${PACKING_ITEMS.length}`;
+      const gearItems = getPackingItems();
+      let gearDone = 0;
+      const gearContainer = document.getElementById('packing-list-container');
+      if (gearContainer) {
+        if (gearItems.length === 0) {
+          gearContainer.innerHTML = `<div class="py-4 text-xs text-slate-400 text-center">暫無裝備項目，可在上方表單新增。</div>`;
+        } else {
+          gearContainer.innerHTML = gearItems.map((item) => {
+            const isDone = !!sharedState.checkedPacking[item.id];
+            if (isDone) gearDone++;
+            const safeText = (item.text || '').replace(/"/g, '&quot;');
+            const safeOwner = (item.owner || '').replace(/"/g, '&quot;');
+            return `
+              <div class="flex items-start gap-3 p-3.5 rounded-xl border transition ${
+                isDone ? 'bg-creamDark border-amber-200 opacity-75' : 'bg-cream/40 border-amber-200/70 hover:bg-creamDark/50'
+              }">
+                <input
+                  type="checkbox"
+                  ${isDone ? 'checked' : ''}
+                  onchange="window.togglePacking('${item.id}')"
+                  class="mt-1 h-5 w-5 rounded border-amber-300 text-winterRed focus:ring-winterRed shrink-0 cursor-pointer"
+                />
+                <div class="flex-1 min-w-0 space-y-1.5">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="inline-block text-[11px] font-bold text-winterRed bg-winterRedSoft px-2 py-0.5 rounded-full">
+                      ${item.category || '裝備'}
+                    </span>
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-[11px] text-slate-500 font-semibold">👤 邊個帶：</span>
+                      <input
+                        type="text"
+                        value="${safeOwner}"
+                        placeholder="填寫名字"
+                        aria-label="填寫負責攜帶嘅人"
+                        onchange="window.updatePackingItemField('${item.id}', 'owner', this.value)"
+                        onkeydown="if(event.key==='Enter'){this.blur();}"
+                        class="w-24 sm:w-28 text-xs font-bold text-navy px-2 py-0.5 rounded-lg bg-white border border-amber-200 focus:outline-none focus:ring-1 focus:ring-warmGold"
+                      />
+                      <button
+                        type="button"
+                        onclick="window.removePackingItem('${item.id}')"
+                        title="刪除裝備"
+                        class="text-xs text-slate-400 hover:text-winterRed font-bold px-1.5 py-0.5 rounded"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  </div>
+                  <input
+                    type="text"
+                    value="${safeText}"
+                    aria-label="修改裝備名稱"
+                    onchange="window.updatePackingItemField('${item.id}', 'text', this.value)"
+                    onkeydown="if(event.key==='Enter'){this.blur();}"
+                    class="w-full text-sm text-navy bg-transparent border border-transparent hover:border-amber-200 focus:bg-white focus:border-warmGold rounded-lg px-1.5 py-0.5 -mx-1.5 focus:outline-none transition ${
+                      isDone ? 'line-through text-slate-500' : ''
+                    }"
+                  />
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+      const gearProg = document.getElementById('packing-progress');
+      if (gearProg) gearProg.textContent = `${gearDone} / ${gearItems.length}`;
+
+      // Render Tips & Booking Confirmations section
+      let tipsDone = 0;
+      const tipsContainer = document.getElementById('tips-list-container');
+      if (tipsContainer) {
+        tipsContainer.innerHTML = TIPS_ITEMS.map((item) => {
+          const isDone = !!sharedState.checkedPacking[item.id];
+          if (isDone) tipsDone++;
+          return `
+            <label class="flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition ${
+              isDone ? 'bg-creamDark border-amber-200 opacity-70' : 'bg-cream/40 border-amber-200/70 hover:bg-creamDark/60'
+            }">
+              <input
+                type="checkbox"
+                ${isDone ? 'checked' : ''}
+                onchange="window.togglePacking('${item.id}')"
+                class="mt-0.5 h-5 w-5 rounded border-amber-300 text-winterRed focus:ring-winterRed shrink-0"
+              />
+              <div class="flex-1 min-w-0">
+                <span class="inline-block text-[11px] font-bold text-amber-900 bg-warmGoldSoft border border-warmGold/40 px-2 py-0.5 rounded-full mb-1">
+                  ${item.category}
+                </span>
+                <p class="text-sm text-navy leading-snug ${isDone ? 'line-through text-slate-500' : ''}">
+                  ${item.text}
+                </p>
+              </div>
+            </label>
+          `;
+        }).join('');
+      }
+      const tipsProg = document.getElementById('tips-progress');
+      if (tipsProg) tipsProg.textContent = `${tipsDone} / ${TIPS_ITEMS.length}`;
     }
 
     // ==================== INIT ====================
