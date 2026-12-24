@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>東京 7 日 6 夜冬季自由行手冊 (雲端即時同步版)</title>
+  <title>東京 7 日 6 夜冬季自由行手冊</title>
   <!-- Load Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Load Google Fonts: Noto Sans TC & Inter -->
@@ -223,6 +223,22 @@
           class="shrink-0 px-2.5 py-1 rounded-full bg-white text-navy border border-amber-200 hover:border-winterRed hover:text-winterRed transition font-medium"
         >
           🚡 箱根纜車 / 海賊船
+        </a>
+      </div>
+      <!-- Live Weather Quick Bar (Open-Meteo, Free & No API Key) -->
+      <div id="live-weather-bar" class="flex items-center gap-2 overflow-x-auto no-scrollbar text-[11px] mt-1.5 pt-1.5 border-t border-amber-200/60">
+        <span class="font-bold text-navy shrink-0">🌤️ 實時氣溫：</span>
+        <span id="weather-tokyo" class="shrink-0 px-2 py-0.5 rounded-full bg-white/90 text-navy border border-amber-200 font-medium">東京 --°C</span>
+        <span id="weather-karuizawa" class="shrink-0 px-2 py-0.5 rounded-full bg-white/90 text-navy border border-amber-200 font-medium">輕井澤 --°C</span>
+        <span id="weather-kamakura" class="shrink-0 px-2 py-0.5 rounded-full bg-white/90 text-navy border border-amber-200 font-medium">鎌倉 / 江之島 --°C</span>
+        <span id="weather-hakone" class="shrink-0 px-2 py-0.5 rounded-full bg-white/90 text-navy border border-amber-200 font-medium">箱根 --°C</span>
+        <a
+          href="https://www.jma.go.jp/bosai/forecast/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="shrink-0 text-winterRed hover:underline font-semibold ml-auto pl-2"
+        >
+          日本氣象廳 ↗
         </a>
       </div>
     </div>
@@ -482,7 +498,7 @@
       <div class="bg-white rounded-2xl border border-amber-200/70 shadow-sm p-4 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <h3 class="text-sm font-bold text-navy">🤝 自動結算小工具（邊個爭邊個幾多錢）</h3>
+            <h3 class="text-sm font-bold text-navy">🤝 自動結算小工具</h3>
             <p class="text-[11px] text-slate-500 mt-0.5">根據「票券清單」及「共同自訂開支」入面已填寫嘅付款人自動統計（未填付款人嘅項目唔會計入結算）。</p>
           </div>
           <span id="settlement-total-hkd" class="text-xs font-bold bg-creamDark text-navy px-2.5 py-1 rounded-full shrink-0">已墊支：HK$0</span>
@@ -1620,6 +1636,47 @@
       }).join('');
     }
 
+
+
+    // ==================== LIVE WEATHER (OPEN-METEO) ====================
+    function getWeatherEmoji(code) {
+      if (code === 0) return '☀️';
+      if (code <= 3) return '⛅';
+      if (code <= 48) return '🌫️';
+      if (code <= 67) return '🌧️';
+      if (code <= 77) return '❄️';
+      if (code <= 82) return '🌦️';
+      if (code <= 86) return '🌨️';
+      return '⛈️';
+    }
+
+    async function fetchLiveWeather() {
+      const locations = [
+        { id: 'weather-tokyo', label: '東京', lat: 35.6762, lon: 139.6503 },
+        { id: 'weather-karuizawa', label: '輕井澤', lat: 36.3483, lon: 138.6345 },
+        { id: 'weather-kamakura', label: '鎌倉 / 江之島', lat: 35.3192, lon: 139.5467 },
+        { id: 'weather-hakone', label: '箱根', lat: 35.2324, lon: 139.1069 },
+      ];
+      try {
+        const lats = locations.map((l) => l.lat).join(',');
+        const lons = locations.map((l) => l.lon).join(',');
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current_weather=true&timezone=Asia%2FTokyo`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Weather API error');
+        const data = await res.json();
+        const results = Array.isArray(data) ? data : [data];
+        results.forEach((item, idx) => {
+          const loc = locations[idx];
+          const el = document.getElementById(loc.id);
+          if (!el || !item?.current_weather) return;
+          const temp = Math.round(item.current_weather.temperature);
+          const emoji = getWeatherEmoji(item.current_weather.weathercode);
+          el.textContent = `${emoji} ${loc.label} ${temp}°C`;
+        });
+      } catch (e) {
+        console.warn('Weather fetch skipped:', e);
+      }
+    }
 
     // ==================== COUNTDOWN ====================
     function updateTripCountdown() {
@@ -2818,6 +2875,7 @@
       renderBudget();
       renderPacking();
       updateTripCountdown();
+      fetchLiveWeather();
       const initialPin = getActivePin();
       if (initialPin && sessionStorage.getItem(PIN_UNLOCK_KEY) !== initialPin) {
         window.openPinLockModal(false);
