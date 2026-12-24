@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>東京 7 日 6 夜冬季自由行手冊</title>
+  <title>東京 7 日 6 夜冬季自由行手冊 (雲端即時同步版)</title>
   <!-- Load Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Load Google Fonts: Noto Sans TC & Inter -->
@@ -106,6 +106,13 @@
               <span id="sync-dot" class="w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse"></span>
               <span id="sync-text">連線中…</span>
             </span>
+            <button
+              type="button"
+              onclick="window.openPinLockModal(true)"
+              class="sm:hidden inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-blue-100 border border-white/20 hover:bg-white/20 transition"
+            >
+              🔒 密碼鎖
+            </button>
           </div>
           <h1 class="text-base sm:text-lg font-bold tracking-tight leading-snug text-white">
             ❄️ 東京 7 日 6 夜冬季深度旅遊行程手冊
@@ -131,7 +138,7 @@
             onclick="window.openPinLockModal(true)"
             class="text-[10px] text-blue-200 hover:text-white underline cursor-pointer"
           >
-            🔒 設定密碼鎖
+            🔒 雲端密碼鎖
           </button>
         </div>
       </div>
@@ -475,7 +482,7 @@
       <div class="bg-white rounded-2xl border border-amber-200/70 shadow-sm p-4 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <h3 class="text-sm font-bold text-navy">🤝 自動結算小工具</h3>
+            <h3 class="text-sm font-bold text-navy">🤝 自動結算小工具（邊個爭邊個幾多錢）</h3>
             <p class="text-[11px] text-slate-500 mt-0.5">根據「票券清單」及「共同自訂開支」入面已填寫嘅付款人自動統計（未填付款人嘅項目唔會計入結算）。</p>
           </div>
           <span id="settlement-total-hkd" class="text-xs font-bold bg-creamDark text-navy px-2.5 py-1 rounded-full shrink-0">已墊支：HK$0</span>
@@ -1244,6 +1251,7 @@
       ticketQuantities: {},
       ticketPayers: {},
       customExpenses: [],
+      sharedPin: '',
       itineraryDays: null,
     };
 
@@ -1273,6 +1281,7 @@
         if (parsed.ticketQuantities) sharedState.ticketQuantities = { ...sharedState.ticketQuantities, ...parsed.ticketQuantities };
         if (parsed.ticketPayers) sharedState.ticketPayers = { ...sharedState.ticketPayers, ...parsed.ticketPayers };
         if (Array.isArray(parsed.customExpenses)) sharedState.customExpenses = parsed.customExpenses;
+        if (typeof parsed.sharedPin === 'string') sharedState.sharedPin = parsed.sharedPin;
         if (Array.isArray(parsed.itineraryDays) && parsed.itineraryDays.length > 0) {
           itineraryDays = parsed.itineraryDays;
           sharedState.itineraryDays = parsed.itineraryDays;
@@ -1373,11 +1382,22 @@
               sharedState.ticketQuantities = { ...sharedState.ticketQuantities, ...(data.ticketQuantities || {}) };
               sharedState.ticketPayers = { ...sharedState.ticketPayers, ...(data.ticketPayers || {}) };
               sharedState.customExpenses = Array.isArray(data.customExpenses) ? data.customExpenses : [];
+              sharedState.sharedPin = typeof data.sharedPin === 'string' ? data.sharedPin : '';
+              if (sharedState.sharedPin) {
+                localStorage.setItem(PIN_KEY, sharedState.sharedPin);
+              } else {
+                localStorage.removeItem(PIN_KEY);
+              }
               if (Array.isArray(data.itineraryDays) && data.itineraryDays.length > 0) {
                 itineraryDays = data.itineraryDays;
                 sharedState.itineraryDays = data.itineraryDays;
               }
               saveLocalFallback();
+
+              // Enforce cloud-synced PIN lock across all devices
+              if (sharedState.sharedPin && sessionStorage.getItem(PIN_UNLOCK_KEY) !== sharedState.sharedPin) {
+                window.openPinLockModal(false);
+              }
 
               // Keep exchange rate input synced without jumping cursor if not focused
               const rateInput = document.getElementById('exchange-rate');
@@ -1783,10 +1803,14 @@
       e.target.value = '';
     };
 
-    // ==================== OPTIONAL PIN LOCK ====================
+    // ==================== CLOUD-SYNCED PIN LOCK (FIREBASE) ====================
     const PIN_KEY = 'tokyo2027_pin_code';
-    const PIN_UNLOCK_KEY = 'tokyo2027_pin_unlocked';
+    const PIN_UNLOCK_KEY = 'tokyo2027_pin_unlocked_value';
     let pinMode = 'unlock'; // 'unlock' | 'set'
+
+    function getActivePin() {
+      return sharedState.sharedPin || localStorage.getItem(PIN_KEY) || '';
+    }
 
     window.openPinLockModal = function (isSetting = false) {
       pinMode = isSetting ? 'set' : 'unlock';
@@ -1797,13 +1821,13 @@
       const err = document.getElementById('pin-error');
       const cancelBtn = document.getElementById('pin-cancel-btn');
       const removeBtn = document.getElementById('pin-remove-btn');
-      const savedPin = localStorage.getItem(PIN_KEY);
+      const savedPin = getActivePin();
 
       input.value = '';
       err.classList.add('hidden');
       if (pinMode === 'set') {
-        title.textContent = savedPin ? '變更本機密碼鎖' : '設定本機密碼鎖';
-        desc.textContent = '設定後，呢部裝置每次開啟網頁需要輸入密碼（輸入 4–6 位數字）';
+        title.textContent = savedPin ? '變更雲端共用密碼鎖' : '設定雲端共用密碼鎖';
+        desc.textContent = '設定後會即時同步至 Firebase，所有旅伴打開網頁都要輸入同一組密碼（4–6 位數字）';
         cancelBtn.classList.remove('hidden');
         removeBtn.classList.toggle('hidden', !savedPin);
       } else {
@@ -1833,14 +1857,16 @@
           return;
         }
         localStorage.setItem(PIN_KEY, val);
-        sessionStorage.setItem(PIN_UNLOCK_KEY, '1');
+        sessionStorage.setItem(PIN_UNLOCK_KEY, val);
+        pushSharedState({ sharedPin: val });
         window.closePinModal();
-        showToast('已啟用密碼鎖 🔒');
+        showToast('已啟用雲端共用密碼鎖 🔒');
       } else {
-        const saved = localStorage.getItem(PIN_KEY);
+        const saved = getActivePin();
         if (val === saved) {
-          sessionStorage.setItem(PIN_UNLOCK_KEY, '1');
+          sessionStorage.setItem(PIN_UNLOCK_KEY, val);
           window.closePinModal();
+          showToast('驗證成功 ✅');
         } else {
           err.textContent = '密碼唔啱，請再試一次';
           err.classList.remove('hidden');
@@ -1851,8 +1877,9 @@
     window.removePinCode = function () {
       localStorage.removeItem(PIN_KEY);
       sessionStorage.removeItem(PIN_UNLOCK_KEY);
+      pushSharedState({ sharedPin: '' });
       window.closePinModal();
-      showToast('已移除密碼鎖');
+      showToast('已移除雲端密碼鎖');
     };
 
     // ==================== NAVIGATION ====================
@@ -2791,7 +2818,8 @@
       renderBudget();
       renderPacking();
       updateTripCountdown();
-      if (localStorage.getItem(PIN_KEY) && sessionStorage.getItem(PIN_UNLOCK_KEY) !== '1') {
+      const initialPin = getActivePin();
+      if (initialPin && sessionStorage.getItem(PIN_UNLOCK_KEY) !== initialPin) {
         window.openPinLockModal(false);
       }
       initFirebase();
