@@ -1608,15 +1608,8 @@
 
       act.travelMode = newMode;
       // Clear previous estimate while recalculating
-      if (newMode === 'transit') {
-        act.estimatedDuration = '';
-        act.estimatedDistance = '';
-        pushSharedState({ itineraryDays: updatedDays });
-        renderItinerary();
-        showToast('已切換為 🚇 鐵路/地鐵');
-        return;
-      }
-
+      act.estimatedDuration = '';
+      act.estimatedDistance = '';
       pushSharedState({ itineraryDays: updatedDays });
       renderItinerary();
       showToast(`已切換為 ${TRAVEL_MODE_LABELS[newMode] || newMode}，計算路線中…`);
@@ -1642,11 +1635,16 @@
           }
         }
         if (data) {
-          const distKm = (data.distance / 1000).toFixed(1);
+          const distKmNum = data.distance / 1000;
+          const distKm = distKmNum.toFixed(1);
           let mins = data.duration / 60;
           if (newMode === 'bus') {
             // Bus is slower than car due to stops and waiting buffer
             mins = mins * 1.45 + 6;
+          } else if (newMode === 'transit') {
+            // Rough rail/metro estimate based on distance:
+            // Shinkansen/long-distance (>80km) ~65km/h avg + 12m transfer; city metro/suburban ~28km/h avg + 8m transfer
+            mins = distKmNum > 80 ? (distKmNum / 65) * 60 + 12 : (distKmNum / 28) * 60 + 8;
           }
           const latestDays = JSON.parse(JSON.stringify(itineraryDays));
           const latestDayObj = latestDays.find((d) => d.day === day);
@@ -2407,7 +2405,7 @@
                           : ''
                       }
                       ${
-                        act.estimatedDuration && travelMode !== 'transit'
+                        act.estimatedDuration
                           ? `<p class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full mt-1">
                               ${TRAVEL_MODE_LABELS[travelMode] || ''} 估算：${act.estimatedDuration}${act.estimatedDistance ? `（約 ${act.estimatedDistance}）` : ''}
                             </p>`
