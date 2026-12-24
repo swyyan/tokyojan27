@@ -414,13 +414,26 @@
           <h3 class="text-sm font-bold text-navy">🧾 共同自訂開支紀錄（餐廳／包車／手信）</h3>
           <span class="text-[11px] text-slate-500">所有旅伴均可新增或刪除</span>
         </div>
-        <form onsubmit="window.addCustomExpense(event)" class="flex flex-col sm:flex-row gap-2">
+        <form onsubmit="window.addCustomExpense(event)" class="flex flex-col sm:flex-row sm:flex-wrap gap-2">
+          <select
+            id="custom-exp-category"
+            aria-label="支出分類"
+            class="w-full sm:w-28 text-sm font-bold text-navy px-2.5 py-2 rounded-xl bg-creamDark border border-amber-200 focus:outline-none focus:ring-2 focus:ring-warmGold cursor-pointer"
+          >
+            <option value="🍽️ 餐飲">🍽️ 餐飲</option>
+            <option value="🚗 交通">🚗 交通</option>
+            <option value="🛍️ 購物">🛍️ 購物</option>
+            <option value="🎁 手信">🎁 手信</option>
+            <option value="🎫 門票">🎫 門票</option>
+            <option value="🏨 住宿">🏨 住宿</option>
+            <option value="📦 其他">📦 其他</option>
+          </select>
           <input
             id="custom-exp-name"
             type="text"
             placeholder="項目名稱（例如：敘敘苑晚餐）"
             required
-            class="flex-1 text-sm px-3 py-2 rounded-xl bg-cream border border-amber-200 focus:outline-none focus:ring-2 focus:ring-warmGold"
+            class="flex-1 min-w-[160px] text-sm px-3 py-2 rounded-xl bg-cream border border-amber-200 focus:outline-none focus:ring-2 focus:ring-warmGold"
           />
           <div class="flex gap-2">
             <select
@@ -454,6 +467,7 @@
             ＋ 新增
           </button>
         </form>
+        <div id="custom-expenses-summary" class="flex flex-wrap gap-1.5 empty:hidden"></div>
         <div id="custom-expenses-list" class="divide-y divide-amber-100 text-sm"></div>
       </div>
 
@@ -2579,10 +2593,12 @@
 
     window.addCustomExpense = function (e) {
       e.preventDefault();
+      const catEl = document.getElementById('custom-exp-category');
       const nameEl = document.getElementById('custom-exp-name');
       const amountEl = document.getElementById('custom-exp-amount');
       const currEl = document.getElementById('custom-exp-currency');
       const payerEl = document.getElementById('custom-exp-payer');
+      const category = catEl ? catEl.value : '📦 其他';
       const name = nameEl.value.trim();
       const amount = parseFloat(amountEl.value);
       const currency = currEl ? currEl.value : 'JPY';
@@ -2594,7 +2610,7 @@
 
       const updated = [
         ...sharedState.customExpenses,
-        { id: `exp-${Date.now()}`, name, jpy, currency, origAmount: amount, payer },
+        { id: `exp-${Date.now()}`, category, name, jpy, currency, origAmount: amount, payer },
       ];
       nameEl.value = '';
       amountEl.value = '';
@@ -2658,12 +2674,28 @@
         if (x.currency === 'HKD' && x.origAmount) return sum + Math.round(Number(x.origAmount) / rate);
         return sum + (Number(x.jpy) || 0);
       }, 0);
+      const customSummaryEl = document.getElementById('custom-expenses-summary');
       const customListEl = document.getElementById('custom-expenses-list');
       if (sharedState.customExpenses.length === 0) {
-        customListEl.innerHTML = `<div class="py-3 text-xs text-slate-400 text-center">暫無自訂開支，可在上方新增共同消費項目（支援 JPY / HKD）。</div>`;
+        if (customSummaryEl) customSummaryEl.innerHTML = '';
+        customListEl.innerHTML = `<div class="py-3 text-xs text-slate-400 text-center">暫無自訂開支，可在上方選擇分類並新增共同消費項目（支援 JPY / HKD）。</div>`;
       } else {
+        const catTotals = {};
+        sharedState.customExpenses.forEach((x) => {
+          const cat = x.category || '📦 其他';
+          const isHkdInput = x.currency === 'HKD' && x.origAmount;
+          const displayHkd = isHkdInput ? Math.round(Number(x.origAmount)) : Math.round(Number(x.jpy) * rate);
+          catTotals[cat] = (catTotals[cat] || 0) + displayHkd;
+        });
+        if (customSummaryEl) {
+          customSummaryEl.innerHTML = Object.entries(catTotals)
+            .sort((a, b) => b[1] - a[1])
+            .map(([cat, hkd]) => `<span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-creamDark text-navy border border-amber-200/80">${cat}：<span class="text-winterRed">HK$${hkd.toLocaleString()}</span></span>`)
+            .join('');
+        }
         customListEl.innerHTML = sharedState.customExpenses
           .map((x) => {
+            const cat = x.category || '📦 其他';
             const isHkdInput = x.currency === 'HKD' && x.origAmount;
             const displayJpy = isHkdInput ? Math.round(Number(x.origAmount) / rate) : Number(x.jpy);
             const displayHkd = isHkdInput ? Math.round(Number(x.origAmount)) : Math.round(Number(x.jpy) * rate);
@@ -2671,7 +2703,8 @@
             const payerBadge = x.payer ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-navy border border-blue-200 shrink-0">👤 ${x.payer.replace(/</g, '&lt;')}</span>` : '';
             return `
               <div class="py-2.5 flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-1.5 min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-warmGoldSoft text-amber-900 border border-warmGold/40 shrink-0">${cat}</span>
                   <span class="text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0 ${isHkdInput ? 'bg-winterRedSoft text-winterRed' : 'bg-creamDark text-navy'}">${isHkdInput ? 'HKD' : 'JPY'}</span>
                   ${payerBadge}
                   <span class="font-medium text-navy truncate">${x.name.replace(/</g, '&lt;')}</span>
