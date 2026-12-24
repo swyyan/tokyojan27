@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>東京 7 日 6 夜冬季自由行手冊</title>
+  <title>東京 7 日 6 夜冬季自由行手冊 (雲端即時同步版)</title>
   <!-- Load Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Load Google Fonts: Noto Sans TC & Inter -->
@@ -397,37 +397,13 @@
           <div class="text-xs font-medium text-slate-500">🍜 自訂其他開支</div>
           <div id="summary-custom-jpy" class="text-lg font-bold text-navy mt-1">¥0</div>
           <div id="summary-custom-hkd" class="text-xs font-bold text-warmGold">≈ HK$0</div>
+          <div id="summary-custom-per-person" class="text-[11px] font-semibold text-winterRed mt-1 border-t border-amber-100 pt-1">人均 ≈ HK$0</div>
         </div>
         <div class="bg-navy text-white rounded-2xl p-4 shadow-md snowflake-pattern">
           <div class="text-xs font-medium text-blue-200">✨ 行程總預算估算</div>
           <div id="summary-grand-jpy" class="text-lg font-bold mt-1">¥0</div>
           <div id="summary-grand-hkd" class="text-xs font-bold text-warmGold">≈ HK$0</div>
           <div id="summary-per-person" class="text-[11px] font-semibold text-blue-100 mt-1 border-t border-white/15 pt-1">人均 ≈ HK$0</div>
-        </div>
-      </div>
-
-      <!-- Tickets Table -->
-      <div class="bg-white rounded-2xl border border-amber-200/70 shadow-sm overflow-hidden">
-        <div class="px-4 py-3 bg-creamDark border-b border-amber-200/70 flex items-center justify-between">
-          <h3 class="text-sm font-bold text-navy">📋 必買交通卡、周遊券與門票清單（每人預算）</h3>
-          <span class="text-[11px] font-semibold text-winterRed">數量改動即時同步</span>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr class="bg-cream border-b border-amber-200/60 text-xs text-slate-600">
-                <th class="py-3 px-4 font-bold text-navy">票券 / 門票名稱</th>
-                <th class="py-3 px-2 font-bold text-navy whitespace-nowrap">適用日</th>
-                <th class="py-3 px-2 font-bold text-navy text-right whitespace-nowrap">單價</th>
-                <th class="py-3 px-2 font-bold text-navy text-center">數量</th>
-                <th class="py-3 px-2 font-bold text-navy whitespace-nowrap">付款人</th>
-                <th class="py-3 px-3 font-bold text-navy text-right whitespace-nowrap">小計 (JPY)</th>
-                <th class="py-3 px-3 font-bold text-navy text-right whitespace-nowrap">折合 (HKD)</th>
-                <th class="py-3 px-3 font-bold text-winterRed text-right whitespace-nowrap">人均 (HKD)</th>
-              </tr>
-            </thead>
-            <tbody id="budget-table-body" class="divide-y divide-amber-100"></tbody>
-          </table>
         </div>
       </div>
 
@@ -498,13 +474,39 @@
       <div class="bg-white rounded-2xl border border-amber-200/70 shadow-sm p-4 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <h3 class="text-sm font-bold text-navy">🤝 自動結算小工具</h3>
+            <h3 class="text-sm font-bold text-navy">🤝 自動結算小工具（邊個爭邊個幾多錢）</h3>
             <p class="text-[11px] text-slate-500 mt-0.5">根據「票券清單」及「共同自訂開支」入面已填寫嘅付款人自動統計（未填付款人嘅項目唔會計入結算）。</p>
           </div>
           <span id="settlement-total-hkd" class="text-xs font-bold bg-creamDark text-navy px-2.5 py-1 rounded-full shrink-0">已墊支：HK$0</span>
         </div>
         <div id="settlement-container" class="space-y-2 text-xs sm:text-sm"></div>
       </div>
+
+      <!-- Tickets Table -->
+      <div class="bg-white rounded-2xl border border-amber-200/70 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 bg-creamDark border-b border-amber-200/70 flex items-center justify-between">
+          <h3 class="text-sm font-bold text-navy">📋 必買交通卡、周遊券與門票清單（每人預算）</h3>
+          <span class="text-[11px] font-semibold text-winterRed">數量改動即時同步</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-cream border-b border-amber-200/60 text-xs text-slate-600">
+                <th class="py-3 px-4 font-bold text-navy">票券 / 門票名稱</th>
+                <th class="py-3 px-2 font-bold text-navy whitespace-nowrap">適用日</th>
+                <th class="py-3 px-2 font-bold text-navy text-right whitespace-nowrap">單價</th>
+                <th class="py-3 px-2 font-bold text-navy text-center">數量</th>
+                <th class="py-3 px-2 font-bold text-navy whitespace-nowrap">付款人</th>
+                <th class="py-3 px-3 font-bold text-navy text-right whitespace-nowrap">小計 (JPY)</th>
+                <th class="py-3 px-3 font-bold text-navy text-right whitespace-nowrap">折合 (HKD)</th>
+                <th class="py-3 px-3 font-bold text-winterRed text-right whitespace-nowrap">人均 (HKD)</th>
+              </tr>
+            </thead>
+            <tbody id="budget-table-body" class="divide-y divide-amber-100"></tbody>
+          </table>
+        </div>
+      </div>
+
     </section>
 
     <!-- ==================== TAB 3: PACKING CHECKLIST ==================== -->
@@ -859,12 +861,12 @@
         day: 2,
         date: '1月9日（六）',
         tag: '雪景近郊',
-        title: '輕井澤冬日雪景與 Outlet 購物',
-        passSummary: 'JR 北陸新幹線電子票（綁定 Suica）＋ Suica',
+        title: '輕井澤冬日雪景與 Outlet ➔ 東京站 まんてん鮨 Omakase 晚餐',
+        passSummary: 'JR 北陸新幹線電子票（綁定 Suica）＋ 預約 まんてん鮨',
         activities: [
           {
             id: 'd2-1',
-            time: '07:30 - 09:00',
+            time: '09:30 - 11:00',
             title: '赤坂見附 ➔ 東京站 ➔ 輕井澤',
             origin: 'Akasaka-Mitsuke Station',
             destination: 'Karuizawa Station',
@@ -879,12 +881,12 @@
           },
           {
             id: 'd2-2',
-            time: '09:15 - 12:30',
-            title: '雲場池影晨光倒影 ➔ 舊輕井澤銀座通午餐',
+            time: '11:15 - 14:15',
+            title: '雲場池影雪景倒影 ➔ 舊輕井澤銀座通午餐',
             origin: 'Karuizawa Station',
             destination: 'Kumoba Pond, Karuizawa',
             routeLabel: '輕井澤站北口 ➔ 雲場池 ➔ 舊輕井澤銀座通',
-            transit: '輕井澤站北口搭的士 (5分) 先去「雲場池」影晨光雪景倒影，再慢慢步行 15 分鐘逛「舊輕井澤銀座通」及午餐。',
+            transit: '輕井澤站北口搭的士 (5分) 先去「雲場池」影雪景倒影，再慢慢步行 15 分鐘逛「舊輕井澤銀座通」及午餐。',
             payment: '現金 / Suica',
             fare: 1000,
             isHighlight: true,
@@ -893,18 +895,34 @@
           },
           {
             id: 'd2-3',
-            time: '13:00 - 19:30',
-            title: '輕井澤王子購物廣場 Outlet ➔ 返回東京及赤坂',
+            time: '14:30 - 19:00',
+            title: '輕井澤王子購物廣場 Outlet ➔ 新幹線返回東京站',
             origin: 'Karuizawa Prince Shopping Plaza',
-            destination: 'Via Inn Prime Akasaka',
-            routeLabel: '輕井澤站南口 ➔ 東京站 ➔ 赤坂見附',
-            transit: '南口即達 Outlet（冬季 19:00 關門），之後搭新幹線返回東京站轉丸之內線回赤坂。',
+            destination: 'Tokyo Station',
+            routeLabel: '輕井澤站南口 ➔ 東京站',
+            transit: '南口即達 Outlet（冬季 19:00 關門），傍晚搭新幹線返回東京站趕 19:30 晚餐。',
             payment: 'Suica ＋ 新幹線電子票',
-            fare: 200,
-            note: '16:45 天黑後正好留在室內商場繼續購物。',
+            fare: 0,
+            note: '16:45 天黑後正好留在室內商場繼續購物；建議約 17:45 搭新幹線返東京站。',
             isHighlight: false,
             liveStatusUrl: 'https://traininfo.jreast.co.jp/train_info/e/kanto.aspx',
             liveStatusLabel: '🚄 JR 運行',
+          },
+          {
+            id: 'd2-4',
+            time: '19:30 - 21:30',
+            title: '晚餐：まんてん鮨 丸之內店（高 CP 值 Omakase）➔ 返赤坂',
+            origin: 'Tokyo Station',
+            destination: 'Manten Sushi Marunouchi',
+            mapsQuery: 'まんてん鮨 丸の内',
+            routeLabel: '東京站丸之內南口步行約 5 分鐘 ➔ 赤坂見附（丸之內線）',
+            transit: '地址：東京都千代田区丸の内 2-6-1 丸の内ブリックスクエア B1F。餐後搭丸之內線返赤坂見附。',
+            payment: '信用卡 ＋ Suica',
+            fare: 200,
+            note: '【必先訂位】全套約 20 多品入門級 Omakase（約 ¥8,800），建議經 TableCheck 官網提前預約！',
+            isHighlight: true,
+            liveStatusUrl: 'https://www.tokyometro.jp/lang_tcn/index.html',
+            liveStatusLabel: '🚇 Metro 運行',
           },
         ],
       },
@@ -912,12 +930,12 @@
         day: 3,
         date: '1月10日（日）',
         tag: '湘南夕陽',
-        title: '鎌倉古都逆向避人潮 ＆ 江之島富士山夕陽',
-        passSummary: '手機 Suica ＋ 江之電一日券 (¥800)',
+        title: '鎌倉古都 ＆ 江之島夕陽 ➔ 中目黑 Meat&Cheese Forne 晚餐',
+        passSummary: '手機 Suica ＋ 江之電一日券 (¥800) ＋ 預約 Meat&Cheese Forne',
         activities: [
           {
             id: 'd3-1',
-            time: '07:30 - 08:35',
+            time: '09:30 - 10:35',
             title: '赤坂 ➔ 新橋 ➔ 鎌倉',
             origin: 'Tameike-Sanno Station',
             destination: 'Kamakura Station',
@@ -925,55 +943,71 @@
             transit: '銀座線至新橋站，轉乘 JR 橫須賀線直達鎌倉站。',
             payment: 'Suica',
             fare: 1040,
-            note: '提早出發爭取下午充裕時間睇江之島日落。',
+            note: '輕鬆出發，預留下午充足時間去江之島睇日落。',
             isHighlight: false,
             liveStatusUrl: 'https://traininfo.jreast.co.jp/train_info/e/kanto.aspx',
             liveStatusLabel: '🚄 JR 運行',
           },
           {
             id: 'd3-2',
-            time: '08:45 - 11:00',
-            title: '江之電一日券逆向玩：長谷鎌倉大佛 ➔ 鎌倉高校前平交道',
+            time: '10:45 - 12:30',
+            title: '小町通早午餐 ＆ 鶴岡八幡宮',
             origin: 'Kamakura Station',
-            destination: 'Kamakurakokomae Station',
-            routeLabel: '鎌倉 ➔ 長谷 ➔ 鎌倉高校前',
-            transit: '鎌倉站現場購買江之電一日券 (¥800)，趁早上無團客先搭至長谷站看大佛，再到鎌倉高校前平交道打卡。',
+            destination: 'Tsurugaoka Hachimangu',
+            routeLabel: '鎌倉站 ➔ 小町通 ➔ 鶴岡八幡宮',
+            transit: '抵達鎌倉站後先買江之電一日券 (¥800)，逛小町通享用早午餐，再步行前往鶴岡八幡宮參拜。',
             payment: '江之電一日券',
             fare: 800,
-            note: '早上順光影海景與平交道最靚，並避開中午擠迫人潮。',
+            note: '推薦吻仔魚丼與抹茶雪糕；12:30 準備搭江之電順路去長谷及江之島。',
             isHighlight: false,
             liveStatusUrl: 'https://www.enoden.co.jp/train/',
             liveStatusLabel: '🚃 江之電運行',
           },
           {
             id: 'd3-3',
-            time: '11:15 - 13:30',
-            title: '小町通早午餐 ＆ 鶴岡八幡宮',
-            origin: 'Kamakurakokomae Station',
-            destination: 'Tsurugaoka Hachimangu',
-            routeLabel: '鎌倉高校前 ➔ 鎌倉站周邊',
-            transit: '搭江之電返回鎌倉站，逛小町通享用早午餐，再步行前往鶴岡八幡宮參拜。',
+            time: '12:45 - 14:45',
+            title: '江之電順路玩：長谷鎌倉大佛 ➔ 鎌倉高校前平交道',
+            origin: 'Kamakura Station',
+            destination: 'Kamakurakokomae Station',
+            routeLabel: '鎌倉 ➔ 長谷 ➔ 鎌倉高校前',
+            transit: '搭江之電至長谷站看鎌倉大佛，再搭至鎌倉高校前平交道打卡，直接一路往江之島方向走不回頭。',
             payment: '江之電一日券',
             fare: 0,
-            note: '推薦吻仔魚丼與抹茶雪糕；13:30 準時出發前往江之島。',
+            note: '順路前往江之島，慳返折返時間。',
             isHighlight: false,
             liveStatusUrl: 'https://www.enoden.co.jp/train/',
             liveStatusLabel: '🚃 江之電運行',
           },
           {
             id: 'd3-4',
-            time: '13:45 - 19:00',
-            title: '江之島（展望燈塔、稚兒之淵日落）➔ 片瀨江之島返新宿及赤坂',
+            time: '15:00 - 17:30',
+            title: '江之島（展望燈塔、稚兒之淵日落）➔ 前往中目黑',
             origin: 'Katase-Enoshima Station',
-            destination: 'Shinjuku Station',
-            routeLabel: '江之島 ➔ 片瀨江之島 ➔ 新宿 ➔ 赤坂',
-            transit: '13:45 登島（15:45 前霸位睇 16:45 日落）；17:30 於片瀨江之島站搭小田急線返新宿轉丸之內線回赤坂。',
+            destination: 'Nakameguro Station',
+            routeLabel: '江之島 ➔ 片瀨江之島 ➔ 下北澤/新宿 ➔ 中目黑',
+            transit: '15:00 登島（15:45 前霸位睇 16:45 日落）；17:30 於片瀨江之島站搭小田急線，於下北澤轉井之頭線至澀谷再轉東急東橫線至中目黑站（約 19:00 到）。',
             payment: '一日券 ＋ Suica',
-            fare: 860,
+            fare: 920,
             note: '務必 15:45 前登上展望燈塔或到達稚兒之淵霸位睇富士山日落與湘南寶石點燈！',
             isHighlight: true,
             liveStatusUrl: 'https://www.odakyu.jp/tc/index.html',
             liveStatusLabel: '🚂 小田急運行',
+          },
+          {
+            id: 'd3-5',
+            time: '19:15 - 21:30',
+            title: '晚餐：Meat&Cheese Forne（中目黑・意粉碗／芝加哥披薩）➔ 返赤坂',
+            origin: 'Nakameguro Station',
+            destination: 'Meat&Cheese Forne',
+            mapsQuery: '東京都目黒区上目黒1-20-12 コミヤビル',
+            routeLabel: '中目黑站步行 1 分鐘 ➔ 赤坂酒店',
+            transit: '地址：東京都目黒区上目黒 1-20-12 コミヤビル 2階（土日祝 11:30–23:00，不定休）。餐後搭日比谷線／銀座線返赤坂見附。',
+            payment: '信用卡 ＋ Suica',
+            fare: 210,
+            note: '【預約限定】招牌意粉碗（明太奶油／布拉塔芝士／卡邦尼，各 ¥2,900，約 2–3 人份）為預約限定菜單，記得事前上網預訂！',
+            isHighlight: true,
+            liveStatusUrl: 'https://www.tokyometro.jp/lang_tcn/index.html',
+            liveStatusLabel: '🚇 Metro 運行',
           },
         ],
       },
@@ -981,8 +1015,8 @@
         day: 4,
         date: '1月11日（一・成人之日）',
         tag: '節慶和服',
-        title: '淺草和服慶典 ➔ 上野阿美橫丁 ➔ 秋葉原電器街',
-        passSummary: '手機 Suica ＋ 預約 09:00 淺草和服',
+        title: '淺草和服慶典 ➔ 人形町今半壽喜燒 ➔ 上野 ➔ 秋葉原',
+        passSummary: '手機 Suica ＋ 預約和服 ＆ 人形町今半',
         activities: [
           {
             id: 'd4-1',
@@ -1000,15 +1034,31 @@
             liveStatusLabel: '🚇 Metro 運行',
           },
           {
-            id: 'd4-2',
-            time: '14:30 - 17:00',
-            title: '上野阿美橫丁掃藥妝美食',
+            id: 'd4-lunch',
+            time: '14:30 - 16:00',
+            title: '午餐／下午茶：人形町今半 上野廣小路店（百年和牛壽喜燒）',
             origin: 'Asakusa Station',
-            destination: 'Ameyoko Shopping Street',
-            routeLabel: '淺草 ➔ 上野（銀座線）',
-            transit: '歸還和服後搭銀座線至上野站，行阿美橫丁掃藥妝與享用平民美食。',
-            payment: 'Suica',
+            destination: 'Ningyocho Imahan Ueno Hirokoji',
+            mapsQuery: '人形町今半 上野広小路店',
+            routeLabel: '淺草 ➔ 上野廣小路站（銀座線）',
+            transit: '歸還和服後搭銀座線至上野廣小路站，專人席前代煮黑毛和牛壽喜燒（午市套餐性價比高）。',
+            payment: '信用卡 ＋ Suica',
             fare: 180,
+            note: '【建議預約】可經 TableCheck 或人形町今半官網提前訂位，避開成人之日假期排隊人潮。',
+            isHighlight: true,
+            liveStatusUrl: 'https://www.tokyometro.jp/lang_tcn/index.html',
+            liveStatusLabel: '🚇 Metro 運行',
+          },
+          {
+            id: 'd4-2',
+            time: '16:00 - 17:30',
+            title: '上野阿美橫丁掃藥妝美食',
+            origin: 'Ningyocho Imahan Ueno Hirokoji',
+            destination: 'Ameyoko Shopping Street',
+            routeLabel: '上野廣小路 ➔ 阿美橫丁（步行約 3 分鐘）',
+            transit: '食完壽喜燒行過去阿美橫丁掃藥妝與手信。',
+            payment: '現金 / 信用卡',
+            fare: 0,
             note: '順路接駁秋葉原，完全不走回頭路。',
             isHighlight: false,
             liveStatusUrl: 'https://www.tokyometro.jp/lang_tcn/index.html',
@@ -1119,32 +1169,48 @@
         day: 6,
         date: '1月13日（三）',
         tag: '日落夜景',
-        title: '原宿竹下通 ➔ 表參道 ➔ 澀谷 PARCO ＆ SHIBUYA SKY',
-        passSummary: '手機 Suica ＋ 預購 SHIBUYA SKY (15:40 入場)',
+        title: '原宿竹下通 ➔ 表參道 ➔ SHIBUYA BURGER ➔ SHIBUYA SKY ➔ 29terrace 燒肉',
+        passSummary: '手機 Suica ＋ 預購 SHIBUYA SKY (15:40) ＋ 預約 29terrace',
         activities: [
           {
             id: 'd6-1',
-            time: '10:30 - 13:30',
+            time: '10:30 - 12:30',
             title: '原宿竹下通 ＆ 表參道精品街',
             origin: 'Akasaka Station',
             destination: 'Takeshita Street',
-            routeLabel: '赤坂 ➔ 明治神宮前（原宿）',
-            transit: '搭千代田線直達明治神宮前站，順路漫步竹下通、表參道精品街並午餐。',
+            routeLabel: '赤坂 ➔ 明治神宮前（原宿）➔ 表參道',
+            transit: '搭千代田線直達明治神宮前站，由北向南順路漫步竹下通及表參道精品街。',
             payment: 'Suica',
             fare: 180,
-            note: '由北向南順路行，完全不走回頭路。',
+            note: '完全不走回頭路，行完正好步行去食漢堡午餐。',
             isHighlight: false,
             liveStatusUrl: 'https://www.tokyometro.jp/lang_tcn/index.html',
             liveStatusLabel: '🚇 Metro 運行',
           },
           {
-            id: 'd6-2',
-            time: '13:45 - 18:15',
-            title: '澀谷 PARCO ＆ 15:40 入場 SHIBUYA SKY 日落夜景',
+            id: 'd6-lunch',
+            time: '12:30 - 13:45',
+            title: '午餐：SHIBUYA BURGER（脆皮芝士牛肉漢堡）',
             origin: 'Omotesando',
+            destination: 'SHIBUYA BURGER',
+            mapsQuery: '東京都渋谷区渋谷2-9-10 青山台ビル',
+            routeLabel: '表參道 ➔ 澀谷 2 丁目（步行約 6 分鐘）',
+            transit: '地址：東京都渋谷区渋谷 2-9-10 青山台ビル B1F（營業時間 12:00–20:00）。招牌脆皮芝士牛肉漢堡配甜洋蔥醬。',
+            payment: '現金 / 信用卡',
+            fare: 0,
+            note: '位於表參道行去澀谷站嘅必經之路上，建議 12:30 左右到避開排隊人潮。',
+            isHighlight: true,
+            liveStatusUrl: 'https://www.tokyometro.jp/lang_tcn/index.html',
+            liveStatusLabel: '🚇 Metro 運行',
+          },
+          {
+            id: 'd6-2',
+            time: '14:00 - 18:15',
+            title: '澀谷 PARCO ＆ 15:40 入場 SHIBUYA SKY 日落夜景',
+            origin: 'SHIBUYA BURGER',
             destination: 'SHIBUYA SKY',
-            routeLabel: '表參道 ➔ 澀谷 PARCO ➔ SHIBUYA SKY',
-            transit: '步行至澀谷逛 PARCO，15:40 準時登頂 SHIBUYA SKY 配合 16:45 日落睇晚霞與夜景。',
+            routeLabel: '澀谷 2 丁目 ➔ 澀谷 PARCO ➔ SHIBUYA SKY',
+            transit: '餐後步行至澀谷逛 PARCO，15:40 準時登頂 SHIBUYA SKY 配合 16:45 日落睇晚霞與夜景。',
             payment: '步行 ＋ 預購門票',
             fare: 0,
             note: '頂樓嚴禁帶隨身包、帽子、圍巾及腳架，需寄存於儲物櫃（備 ¥100 硬幣）。',
@@ -1155,15 +1221,16 @@
           {
             id: 'd6-3',
             time: '18:30 - 21:30',
-            title: '澀谷橫丁晚餐 ➔ 銀座線返赤坂見附',
-            origin: 'Shibuya Yokocho',
-            destination: 'Akasaka-Mitsuke Station',
-            routeLabel: '澀谷 ➔ 赤坂見附（銀座線）',
-            transit: '晚餐推薦澀谷橫丁，餐後搭銀座線直達赤坂見附站回酒店。',
-            payment: 'Suica',
+            title: '晚餐：29terrace 澀谷南口店（厚切蔥牛舌＆和牛燒肉）➔ 返赤坂見附',
+            origin: 'SHIBUYA SKY',
+            destination: '29terrace 渋谷南口店',
+            mapsQuery: '29terrace 渋谷南口店',
+            routeLabel: 'SHIBUYA SKY ➔ 澀谷南口 ➔ 赤坂見附（銀座線）',
+            transit: '睇完夜景步行至 29terrace 澀谷南口店食和牛＆厚切蔥牛舌；餐後搭銀座線直達赤坂見附站回酒店。',
+            payment: '信用卡 ＋ Suica',
             fare: 180,
-            note: '輕鬆返酒店執行李準備回程。',
-            isHighlight: false,
+            note: '【必用優惠】經 Tabelog / 官網預約時備註填寫「蔥牛舌特典（ネギタン特典）」，免費送厚切蔥牛舌 2 個！',
+            isHighlight: true,
             liveStatusUrl: 'https://www.tokyometro.jp/lang_tcn/index.html',
             liveStatusLabel: '🚇 Metro 運行',
           },
@@ -1444,9 +1511,98 @@
     }
 
     // ==================== URL HELPERS ====================
-    function buildDirectionsUrl(origin, destination) {
-      return `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}&travelmode=transit`;
+    function buildDirectionsUrl(origin, destination, mode = 'transit') {
+      let url = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}`;
+      if (mode === 'bus') {
+        url += '&travelmode=transit&transit_mode=bus';
+      } else if (mode === 'driving' || mode === 'walking' || mode === 'transit') {
+        url += `&travelmode=${mode}`;
+      } else {
+        url += '&travelmode=transit';
+      }
+      return url;
     }
+
+    // ==================== TRAVEL MODE & LIVE ESTIMATE (OSRM, FREE) ====================
+    const TRAVEL_MODE_LABELS = {
+      transit: '🚇 鐵路/地鐵',
+      bus: '🚌 巴士',
+      driving: '🚕 的士/駕車',
+      walking: '🚶 步行',
+    };
+
+    const routeEstimateCache = {};
+
+    function formatDurationMins(mins) {
+      if (mins < 60) return `約 ${Math.max(1, Math.round(mins))} 分鐘`;
+      const h = Math.floor(mins / 60);
+      const m = Math.round(mins % 60);
+      return m > 0 ? `約 ${h} 小時 ${m} 分鐘` : `約 ${h} 小時`;
+    }
+
+    window.changeActivityTravelMode = async function (day, id, newMode) {
+      const updatedDays = JSON.parse(JSON.stringify(itineraryDays));
+      const dayObj = updatedDays.find((d) => d.day === day);
+      if (!dayObj) return;
+      const act = dayObj.activities.find((a) => a.id === id);
+      if (!act) return;
+
+      act.travelMode = newMode;
+      // Clear previous estimate while recalculating
+      if (newMode === 'transit') {
+        act.estimatedDuration = '';
+        act.estimatedDistance = '';
+        pushSharedState({ itineraryDays: updatedDays });
+        renderItinerary();
+        showToast('已切換為 🚇 鐵路/地鐵');
+        return;
+      }
+
+      pushSharedState({ itineraryDays: updatedDays });
+      renderItinerary();
+      showToast(`已切換為 ${TRAVEL_MODE_LABELS[newMode] || newMode}，計算路線中…`);
+
+      // Compute free route estimate via OSRM if coordinates exist
+      const origCoord = getCoordForText(act.origin);
+      const destCoord = getCoordForText(act.mapsQuery) || getCoordForText(act.destination) || getCoordForText(act.title);
+      if (!origCoord || !destCoord) return;
+
+      const osrmProfile = newMode === 'walking' ? 'foot' : 'driving';
+      const cacheKey = `${osrmProfile}:${origCoord.join(',')}:${destCoord.join(',')}`;
+
+      try {
+        let data = routeEstimateCache[cacheKey];
+        if (!data) {
+          const url = `https://router.project-osrm.org/route/v1/${osrmProfile}/${origCoord[1]},${origCoord[0]};${destCoord[1]},${destCoord[0]}?overview=false`;
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('OSRM error');
+          const json = await res.json();
+          if (json.routes && json.routes[0]) {
+            data = { distance: json.routes[0].distance, duration: json.routes[0].duration };
+            routeEstimateCache[cacheKey] = data;
+          }
+        }
+        if (data) {
+          const distKm = (data.distance / 1000).toFixed(1);
+          let mins = data.duration / 60;
+          if (newMode === 'bus') {
+            // Bus is slower than car due to stops and waiting buffer
+            mins = mins * 1.45 + 6;
+          }
+          const latestDays = JSON.parse(JSON.stringify(itineraryDays));
+          const latestDayObj = latestDays.find((d) => d.day === day);
+          const latestAct = latestDayObj?.activities.find((a) => a.id === id);
+          if (latestAct && latestAct.travelMode === newMode) {
+            latestAct.estimatedDistance = `${distKm} km`;
+            latestAct.estimatedDuration = formatDurationMins(mins);
+            pushSharedState({ itineraryDays: latestDays });
+            renderItinerary();
+          }
+        }
+      } catch (e) {
+        console.warn('Route estimate failed:', e);
+      }
+    };
 
     function buildSearchUrl(place) {
       return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`;
@@ -1474,6 +1630,11 @@
       'asakusa': [35.7119, 139.7983],
       'ameyoko': [35.7104, 139.7745],
       'ueno station': [35.7141, 139.7774],
+      'tokyo station': [35.6812, 139.7671],
+      'manten sushi': [35.6790, 139.7640],
+      'まんてん鮨': [35.6790, 139.7640],
+      'ningyocho imahan': [35.7077, 139.7726],
+      '人形町今半': [35.7077, 139.7726],
       'akihabara': [35.6984, 139.7731],
       'hakone-yumoto': [35.2334, 139.1039],
       'owakudani': [35.2426, 139.0195],
@@ -1483,6 +1644,12 @@
       'takeshita street': [35.6716, 139.7031],
       'omotesando': [35.6652, 139.7123],
       'shibuya sky': [35.6584, 139.7022],
+      'shibuya burger': [35.6602, 139.7077],
+      '青山台ビル': [35.6602, 139.7077],
+      '29terrace': [35.6562, 139.7028],
+      'nakameguro': [35.6442, 139.6992],
+      'meat&cheese forne': [35.6442, 139.6992],
+      'コミヤビル': [35.6442, 139.6992],
       'shibuya yokocho': [35.6620, 139.7016],
       'tsukiji outer market': [35.6655, 139.7707],
       'bic camera akasaka-mitsuke': [35.6768, 139.7376],
@@ -1628,7 +1795,16 @@
                 <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-navy text-white">DAY ${dayObj.day}</span>
                 <span class="text-[10px] text-slate-500 font-semibold">${dayObj.date.split('（')[0]}</span>
               </div>
-              <div class="text-xs font-bold text-navy mt-1.5 truncate" title="${dayObj.title}">${dayObj.tag}</div>
+              <input
+                type="text"
+                value="${(dayObj.tag || '').replace(/"/g, '&quot;')}"
+                aria-label="修改當日標籤"
+                title="點擊直接修改標籤，自動同步"
+                onchange="window.updateDayField(${dayObj.day}, 'tag', this.value)"
+                onkeydown="if(event.key==='Enter'){this.blur();}"
+                onclick="event.stopPropagation()"
+                class="w-full text-xs font-bold text-navy mt-1.5 bg-transparent border border-transparent hover:border-amber-200 focus:bg-cream focus:border-warmGold rounded px-1 -mx-1 focus:outline-none transition"
+              />
             </div>
             <div class="space-y-0.5 flex-1">${itemsHtml || '<div class="text-xs text-slate-400">無行程</div>'}</div>
           </div>
@@ -2021,6 +2197,19 @@
       showToast('時間已更新並同步');
     };
 
+    window.updateDayField = function (day, field, value) {
+      const trimmed = (value || '').trim();
+      const updatedDays = JSON.parse(JSON.stringify(itineraryDays));
+      const dayObj = updatedDays.find((d) => d.day === day);
+      if (!dayObj) return;
+      if (dayObj[field] === trimmed) return;
+      dayObj[field] = trimmed;
+      pushSharedState({ itineraryDays: updatedDays });
+      renderItinerary();
+      renderOverview();
+      showToast('當日標題已更新並同步');
+    };
+
     window.resetDayProgress = function () {
       const targetDays = selectedDay === 'all' ? itineraryDays : itineraryDays.filter((d) => d.day === selectedDay);
       const updated = { ...sharedState.checkedActivities };
@@ -2073,7 +2262,8 @@
             .map((act, idx) => {
               const isDone = !!sharedState.checkedActivities[act.id];
               const mapsQuery = act.mapsQuery || act.destination || act.title;
-              const dirUrl = buildDirectionsUrl(act.origin || 'Via Inn Prime Akasaka', mapsQuery);
+              const travelMode = act.travelMode || 'transit';
+              const dirUrl = buildDirectionsUrl(act.origin || 'Via Inn Prime Akasaka', mapsQuery, travelMode);
               const searchUrl = buildSearchUrl(mapsQuery);
               const isFirst = idx === 0;
               const isLast = idx === dayObj.activities.length - 1;
@@ -2156,6 +2346,13 @@
                           ? `<p class="text-xs font-semibold text-winterRed mt-1">🔀 ${act.routeLabel}</p>`
                           : ''
                       }
+                      ${
+                        act.estimatedDuration && travelMode !== 'transit'
+                          ? `<p class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full mt-1">
+                              ${TRAVEL_MODE_LABELS[travelMode] || ''} 估算：${act.estimatedDuration}${act.estimatedDistance ? `（約 ${act.estimatedDistance}）` : ''}
+                            </p>`
+                          : ''
+                      }
 
                       ${
                         act.transit
@@ -2177,6 +2374,16 @@
 
                       <div class="flex flex-wrap items-center justify-between gap-2 mt-3 pt-2.5 border-t border-amber-100">
                         <div class="flex flex-wrap gap-2">
+                          <select
+                            aria-label="選擇交通工具"
+                            onchange="window.changeActivityTravelMode(${dayObj.day}, '${act.id}', this.value)"
+                            class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-creamDark border border-amber-300 text-navy hover:border-warmGold focus:outline-none focus:ring-1 focus:ring-warmGold cursor-pointer"
+                          >
+                            <option value="transit" ${travelMode === 'transit' ? 'selected' : ''}>🚇 鐵路/地鐵</option>
+                            <option value="bus" ${travelMode === 'bus' ? 'selected' : ''}>🚌 巴士</option>
+                            <option value="driving" ${travelMode === 'driving' ? 'selected' : ''}>🚕 的士/駕車</option>
+                            <option value="walking" ${travelMode === 'walking' ? 'selected' : ''}>🚶 步行</option>
+                          </select>
                           <a
                             href="${dirUrl}"
                             target="_blank"
@@ -2257,22 +2464,45 @@
             <div class="space-y-3">
               <div class="bg-gradient-to-r from-navy to-slateNavy text-white rounded-2xl p-4 shadow-md snowflake-pattern">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div class="flex items-center gap-2">
+                  <div class="flex flex-wrap items-center gap-2">
                     <span class="px-2.5 py-0.5 rounded-full bg-winterRed text-white text-xs font-bold">
                       DAY ${dayObj.day}
                     </span>
                     <span class="text-sm font-semibold text-blue-100">${dayObj.date}</span>
-                    <span class="text-[11px] bg-white/15 px-2 py-0.5 rounded-full text-warmGold font-semibold">
-                      ${dayObj.tag}
-                    </span>
+                    <input
+                      type="text"
+                      value="${(dayObj.tag || '').replace(/"/g, '&quot;')}"
+                      aria-label="修改當日標籤"
+                      title="點擊直接修改標籤，自動同步"
+                      onchange="window.updateDayField(${dayObj.day}, 'tag', this.value)"
+                      onkeydown="if(event.key==='Enter'){this.blur();}"
+                      class="w-24 sm:w-28 text-[11px] bg-white/15 px-2 py-0.5 rounded-full text-warmGold font-semibold border border-transparent hover:border-warmGold/60 focus:bg-white focus:text-navy focus:outline-none transition text-center"
+                    />
                   </div>
                   <span class="text-xs bg-white/10 px-2.5 py-0.5 rounded-full border border-white/15">
                     現場車資估算：¥${dayFareSum.toLocaleString()}
                   </span>
                 </div>
-                <h2 class="text-lg font-bold mt-2 leading-snug">${dayObj.title}</h2>
-                <div class="mt-2.5 inline-flex items-center gap-1.5 text-xs bg-warmGoldSoft text-navy font-bold px-3 py-1 rounded-full">
-                  🎫 ${dayObj.passSummary}
+                <input
+                  type="text"
+                  value="${(dayObj.title || '').replace(/"/g, '&quot;')}"
+                  aria-label="修改當日標題"
+                  title="點擊直接修改當日標題，自動同步"
+                  onchange="window.updateDayField(${dayObj.day}, 'title', this.value)"
+                  onkeydown="if(event.key==='Enter'){this.blur();}"
+                  class="w-full text-base sm:text-lg font-bold mt-2 leading-snug bg-transparent text-white border border-transparent hover:border-white/30 focus:bg-white/15 focus:border-warmGold rounded-lg px-1.5 py-0.5 -mx-1.5 focus:outline-none transition"
+                />
+                <div class="mt-2.5 flex items-center gap-1.5 text-xs bg-warmGoldSoft text-navy font-bold px-3 py-1 rounded-full">
+                  <span class="shrink-0">🎫</span>
+                  <input
+                    type="text"
+                    value="${(dayObj.passSummary || '').replace(/"/g, '&quot;')}"
+                    aria-label="修改票券摘要"
+                    title="點擊直接修改票券摘要，自動同步"
+                    onchange="window.updateDayField(${dayObj.day}, 'passSummary', this.value)"
+                    onkeydown="if(event.key==='Enter'){this.blur();}"
+                    class="w-full bg-transparent text-navy font-bold focus:outline-none"
+                  />
                 </div>
               </div>
 
@@ -2817,7 +3047,10 @@
       document.getElementById('summary-transit-jpy').textContent = `¥${transitJpy.toLocaleString()}`;
       document.getElementById('summary-transit-hkd').textContent = `≈ HK$${Math.round(transitJpy * rate).toLocaleString()}`;
       document.getElementById('summary-custom-jpy').textContent = `¥${customJpy.toLocaleString()}`;
-      document.getElementById('summary-custom-hkd').textContent = `≈ HK$${Math.round(customJpy * rate).toLocaleString()}`;
+      const customHkdTotal = Math.round(customJpy * rate);
+      document.getElementById('summary-custom-hkd').textContent = `≈ HK$${customHkdTotal.toLocaleString()}`;
+      const customPerEl = document.getElementById('summary-custom-per-person');
+      if (customPerEl) customPerEl.textContent = `人均 (${people}人) ≈ HK$${Math.round(customHkdTotal / people).toLocaleString()}`;
       document.getElementById('summary-grand-jpy').textContent = `¥${grandJpy.toLocaleString()}`;
       document.getElementById('summary-grand-hkd').textContent = `≈ HK$${grandHkd.toLocaleString()}`;
       const perEl = document.getElementById('summary-per-person');
