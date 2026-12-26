@@ -456,7 +456,7 @@
           <input
             id="custom-exp-payer"
             type="text"
-            placeholder="付款人"
+            placeholder="付款人（如 Regina）"
             class="w-full sm:w-32 text-sm px-3 py-2 rounded-xl bg-cream border border-amber-200 focus:outline-none focus:ring-2 focus:ring-warmGold"
           />
           <button
@@ -515,7 +515,7 @@
       <div class="bg-white rounded-2xl p-4 sm:p-5 border border-amber-200/70 shadow-sm space-y-4">
         <div class="flex items-center justify-between gap-3 pb-3 border-b border-amber-100">
           <div>
-            <h2 class="text-base font-bold text-navy">🧳 裝備清單</h2>
+            <h2 class="text-base font-bold text-navy">🧳 裝備清單（可新增／編輯／分配邊個帶）</h2>
             <p class="text-xs text-slate-500 mt-0.5">直接點擊項目文字或「邊個帶」即可修改，打勾與變更會即時雲端同步。</p>
           </div>
           <span
@@ -549,7 +549,7 @@
           <input
             id="new-pack-owner"
             type="text"
-            placeholder="邊個帶?"
+            placeholder="邊個帶？（如 Regina）"
             class="w-full sm:w-36 text-xs sm:text-sm px-3 py-2 rounded-xl bg-white border border-amber-200 focus:outline-none focus:ring-2 focus:ring-warmGold"
           />
           <button
@@ -885,8 +885,8 @@
         day: 1,
         date: '1月8日（五）',
         tag: '抵達日',
-        title: '抵達東京 ➔ 赤坂酒店 Check-in ➔ 東京晴空塔夜景',
-        passSummary: '手機版 Suica ＋ 預購晴空塔套票',
+        title: '抵達東京 ➔ 赤坂酒店 Check-in',
+        passSummary: '手機版 Suica',
         activities: [
           {
             id: 'd1-1',
@@ -898,23 +898,8 @@
             transit: '單軌電車至濱松町站轉計程車直達酒店，或京急線轉銀座線至溜池山王站 11 號出口（有電梯）。',
             payment: 'Suica / 現金',
             fare: 2200,
-            note: '1 月約 16:45 入黑，放低行李稍作休息後準備出發去晴空塔。',
+            note: '1 月約 16:45 入黑，放低行李稍作休息。',
             isHighlight: false,
-            liveStatusUrl: 'https://www.tokyometro.jp/lang_tcn/index.html',
-            liveStatusLabel: '🚇 Metro 運行',
-          },
-          {
-            id: 'd1-2',
-            time: '18:00 - 21:30',
-            title: '東京晴空塔夜景 ＆ Solamachi 晚餐',
-            origin: 'Via Inn Prime Akasaka',
-            destination: 'Tokyo Skytree',
-            routeLabel: '溜池山王站 ➔ 押上站（晴空塔前）',
-            transit: '半藏門線直達押上站，建議預購 18:00 / 18:30 套票。回程半藏門線轉千代田線回赤坂站。',
-            payment: 'Suica ＋ 預購門票',
-            fare: 440,
-            note: '晚餐推薦 6F / 7F 利久牛舌或敘敘苑。',
-            isHighlight: true,
             liveStatusUrl: 'https://www.tokyometro.jp/lang_tcn/index.html',
             liveStatusLabel: '🚇 Metro 運行',
           },
@@ -924,8 +909,8 @@
         day: 2,
         date: '1月9日（六）',
         tag: '輕井澤',
-        title: '輕井澤冬日雪景與 Outlet ➔ 東京站 まんてん鮨 Omakase 晚餐',
-        passSummary: 'JR 北陸新幹線電子票（綁定 Suica）＋ 預約 まんてん鮨',
+        title: '輕井澤冬日雪景與 Outlet ➔ 中目黑 Meat&Cheese Forne 晚餐',
+        passSummary: 'JR 北陸新幹線電子票（綁定 Suica）＋ 預約 Meat&Cheese Forne',
         activities: [
           {
             id: 'd2-1',
@@ -963,7 +948,7 @@
             origin: 'Karuizawa Prince Shopping Plaza',
             destination: 'Tokyo Station',
             routeLabel: '輕井澤站南口 ➔ 東京站',
-            transit: '南口即達 Outlet（冬季 19:00 關門），傍晚搭新幹線返回東京站趕 19:30 晚餐。',
+            transit: '南口即達 Outlet（冬季 19:00 關門），傍晚搭新幹線返回東京站，再前往中目黑食晚餐。',
             payment: 'Suica ＋ 新幹線電子票',
             fare: 0,
             note: '16:45 天黑後正好留在室內商場繼續購物；建議約 17:45 搭新幹線返東京站。',
@@ -972,18 +957,18 @@
             liveStatusLabel: '🚄 JR 運行',
           },
           {
-            id: 'd2-4',
-            time: '19:30 - 21:30',
-            title: '晚餐：まんてん鮨 丸之內店（高 CP 值 Omakase）➔ 返赤坂',
+            id: 'd2-5',
+            time: '20:30 - 22:30',
+            title: '晚餐：Meat&Cheese Forne（中目黑・意粉碗／芝加哥披薩）➔ 返赤坂',
             origin: 'Tokyo Station',
-            destination: 'Manten Sushi Marunouchi',
-            mapsQuery: 'まんてん鮨 丸の内',
-            bookingUrl: 'https://www.tablecheck.com/ja/shops/manten-sushi-marunouchi/reserve',
-            routeLabel: '東京站丸之內南口步行約 5 分鐘 ➔ 赤坂見附（丸之內線）',
-            transit: '地址：東京都千代田区丸の内 2-6-1 丸の内ブリックスクエア B1F。餐後搭丸之內線返赤坂見附。',
+            destination: 'Meat&Cheese Forne',
+            mapsQuery: '東京都目黒区上目黒1-20-12 コミヤビル',
+            bookingUrl: 'https://tabelog.com/tw/tokyo/A1317/A131701/13288333/',
+            routeLabel: '東京站 / 赤坂 ➔ 中目黑站步行 1 分鐘 ➔ 赤坂酒店',
+            transit: '地址：東京都目黒区上目黒 1-20-12 コミヤビル 2階（土日祝 11:30–23:00，不定休）。餐後搭日比谷線／銀座線返赤坂見附。',
             payment: '信用卡 ＋ Suica',
-            fare: 200,
-            note: '【必先訂位】全套約 20 多品入門級 Omakase（約 ¥8,800），建議經 TableCheck 官網提前預約！',
+            fare: 210,
+            note: '【預約限定】招牌意粉碗（明太奶油／布拉塔芝士／卡邦尼，各 ¥2,900，約 2–3 人份）為預約限定菜單，記得事前上網預訂！',
             isHighlight: true,
             liveStatusUrl: 'https://www.tokyometro.jp/lang_tcn/index.html',
             liveStatusLabel: '🚇 Metro 運行',
@@ -994,8 +979,8 @@
         day: 3,
         date: '1月10日（日）',
         tag: '鎌倉&江之島',
-        title: '鎌倉古都 ＆ 江之島夕陽 ➔ 中目黑 Meat&Cheese Forne 晚餐',
-        passSummary: '手機 Suica ＋ 江之電一日券 (¥800) ＋ 預約 Meat&Cheese Forne',
+        title: '鎌倉古都 ＆ 江之島富士山夕陽',
+        passSummary: '手機 Suica ＋ 江之電一日券 (¥800)',
         activities: [
           {
             id: 'd3-1',
@@ -1056,23 +1041,6 @@
             isHighlight: true,
             liveStatusUrl: 'https://www.odakyu.jp/tc/index.html',
             liveStatusLabel: '🚂 小田急運行',
-          },
-          {
-            id: 'd3-5',
-            time: '19:15 - 21:30',
-            title: '晚餐：Meat&Cheese Forne（中目黑・意粉碗／芝加哥披薩）➔ 返赤坂',
-            origin: 'Nakameguro Station',
-            destination: 'Meat&Cheese Forne',
-            mapsQuery: '東京都目黒区上目黒1-20-12 コミヤビル',
-            bookingUrl: 'https://tabelog.com/tw/tokyo/A1317/A131701/13288333/',
-            routeLabel: '中目黑站步行 1 分鐘 ➔ 赤坂酒店',
-            transit: '地址：東京都目黒区上目黒 1-20-12 コミヤビル 2階（土日祝 11:30–23:00，不定休）。餐後搭日比谷線／銀座線返赤坂見附。',
-            payment: '信用卡 ＋ Suica',
-            fare: 210,
-            note: '【預約限定】招牌意粉碗（明太奶油／布拉塔芝士／卡邦尼，各 ¥2,900，約 2–3 人份）為預約限定菜單，記得事前上網預訂！',
-            isHighlight: true,
-            liveStatusUrl: 'https://www.tokyometro.jp/lang_tcn/index.html',
-            liveStatusLabel: '🚇 Metro 運行',
           },
         ],
       },
