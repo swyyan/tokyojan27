@@ -560,6 +560,21 @@
           </button>
         </form>
 
+        <!-- Packing Companions Bar (一人一格標記已帶) -->
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-creamDark/60 px-3 py-2 rounded-xl border border-amber-200/70">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-bold text-navy">👥 每人一格標記已帶：</span>
+            <div id="packing-people-container" class="flex flex-wrap items-center gap-1.5"></div>
+          </div>
+          <button
+            type="button"
+            onclick="window.addPackingPerson()"
+            class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white text-navy border border-amber-300 hover:border-warmGold transition shrink-0"
+          >
+            ＋ 加旅伴
+          </button>
+        </div>
+
         <div id="packing-list-container" class="space-y-2.5"></div>
       </div>
 
@@ -1429,6 +1444,8 @@
     let sharedState = {
       checkedActivities: {},
       checkedPacking: {},
+      checkedPackingByPerson: {},
+      packingPeople: ['我', '旅伴'],
       dayNotes: {},
       exchangeRate: 0.052,
       splitPeople: 2,
@@ -1460,6 +1477,8 @@
         const parsed = JSON.parse(raw);
         if (parsed.checkedActivities) sharedState.checkedActivities = parsed.checkedActivities;
         if (parsed.checkedPacking) sharedState.checkedPacking = parsed.checkedPacking;
+        if (parsed.checkedPackingByPerson) sharedState.checkedPackingByPerson = parsed.checkedPackingByPerson;
+        if (Array.isArray(parsed.packingPeople) && parsed.packingPeople.length > 0) sharedState.packingPeople = parsed.packingPeople;
         if (parsed.dayNotes) sharedState.dayNotes = parsed.dayNotes;
         if (typeof parsed.exchangeRate === 'number') sharedState.exchangeRate = parsed.exchangeRate;
         if (typeof parsed.splitPeople === 'number' && parsed.splitPeople >= 1) sharedState.splitPeople = parsed.splitPeople;
@@ -1562,6 +1581,8 @@
               const data = snapshot.data();
               sharedState.checkedActivities = data.checkedActivities || {};
               sharedState.checkedPacking = data.checkedPacking || {};
+              sharedState.checkedPackingByPerson = data.checkedPackingByPerson || {};
+              if (Array.isArray(data.packingPeople) && data.packingPeople.length > 0) sharedState.packingPeople = data.packingPeople;
               sharedState.dayNotes = data.dayNotes || {};
               sharedState.exchangeRate = typeof data.exchangeRate === 'number' ? data.exchangeRate : 0.052;
               sharedState.splitPeople = typeof data.splitPeople === 'number' && data.splitPeople >= 1 ? data.splitPeople : 2;
@@ -2292,6 +2313,8 @@
           pushSharedState({
             checkedActivities: data.checkedActivities || {},
             checkedPacking: data.checkedPacking || {},
+            checkedPackingByPerson: data.checkedPackingByPerson || {},
+            packingPeople: Array.isArray(data.packingPeople) && data.packingPeople.length > 0 ? data.packingPeople : ['我', '旅伴'],
             dayNotes: data.dayNotes || {},
             exchangeRate: typeof data.exchangeRate === 'number' ? data.exchangeRate : 0.052,
             splitPeople: typeof data.splitPeople === 'number' ? data.splitPeople : 2,
@@ -3386,6 +3409,53 @@
       showToast('清單狀態已同步');
     };
 
+    window.togglePackingForPerson = function (itemId, personIdx) {
+      const byPerson = JSON.parse(JSON.stringify(sharedState.checkedPackingByPerson || {}));
+      if (!byPerson[itemId]) byPerson[itemId] = {};
+      byPerson[itemId][personIdx] = !byPerson[itemId][personIdx];
+      pushSharedState({ checkedPackingByPerson: byPerson });
+      renderPacking();
+      showToast('個人裝備狀態已同步');
+    };
+
+    window.updatePackingPersonName = function (idx, newName) {
+      const people = [...(sharedState.packingPeople || ['我', '旅伴'])];
+      const trimmed = (newName || '').trim();
+      if (!trimmed || people[idx] === trimmed) return;
+      people[idx] = trimmed;
+      pushSharedState({ packingPeople: people });
+      renderPacking();
+      showToast('旅伴名稱已同步');
+    };
+
+    window.addPackingPerson = function () {
+      const people = [...(sharedState.packingPeople || ['我', '旅伴'])];
+      people.push(`旅伴${people.length + 1}`);
+      pushSharedState({ packingPeople: people });
+      renderPacking();
+      showToast('已新增旅伴欄位');
+    };
+
+    window.removePackingPerson = function (idx) {
+      const people = [...(sharedState.packingPeople || ['我', '旅伴'])];
+      if (people.length <= 1) return;
+      people.splice(idx, 1);
+      // Shift checkedPackingByPerson indices cleanly
+      const oldByPerson = sharedState.checkedPackingByPerson || {};
+      const newByPerson = {};
+      Object.keys(oldByPerson).forEach((itemId) => {
+        newByPerson[itemId] = {};
+        Object.keys(oldByPerson[itemId]).forEach((k) => {
+          const ki = Number(k);
+          if (ki < idx) newByPerson[itemId][ki] = oldByPerson[itemId][k];
+          else if (ki > idx) newByPerson[itemId][ki - 1] = oldByPerson[itemId][k];
+        });
+      });
+      pushSharedState({ packingPeople: people, checkedPackingByPerson: newByPerson });
+      renderPacking();
+      showToast('已移除旅伴欄位');
+    };
+
     window.addPackingItem = function (e) {
       e.preventDefault();
       const catEl = document.getElementById('new-pack-category');
@@ -3428,43 +3498,88 @@
 
     function renderPacking() {
       const gearItems = getPackingItems();
-      let gearDone = 0;
+      const people = Array.isArray(sharedState.packingPeople) && sharedState.packingPeople.length > 0
+        ? sharedState.packingPeople
+        : ['我', '旅伴'];
+      const byPerson = sharedState.checkedPackingByPerson || {};
+
+      // Render editable people bar
+      const peopleBar = document.getElementById('packing-people-container');
+      if (peopleBar) {
+        peopleBar.innerHTML = people.map((name, idx) => `
+          <div class="inline-flex items-center gap-1 bg-white border border-amber-200 rounded-lg px-2 py-0.5">
+            <input
+              type="text"
+              value="${(name || '').replace(/"/g, '&quot;')}"
+              aria-label="旅伴名稱"
+              onchange="window.updatePackingPersonName(${idx}, this.value)"
+              onkeydown="if(event.key==='Enter'){this.blur();}"
+              class="w-14 sm:w-16 text-xs font-bold text-navy bg-transparent focus:outline-none text-center"
+            />
+            ${people.length > 1
+              ? `<button type="button" onclick="window.removePackingPerson(${idx})" class="text-[10px] text-slate-400 hover:text-winterRed font-bold leading-none">✕</button>`
+              : ''}
+          </div>
+        `).join('');
+      }
+
+      let gearAllDone = 0;
       const gearContainer = document.getElementById('packing-list-container');
       if (gearContainer) {
         if (gearItems.length === 0) {
           gearContainer.innerHTML = `<div class="py-4 text-xs text-slate-400 text-center">暫無裝備項目，可在上方表單新增。</div>`;
         } else {
           gearContainer.innerHTML = gearItems.map((item) => {
-            const isDone = !!sharedState.checkedPacking[item.id];
-            if (isDone) gearDone++;
+            const itemChecks = byPerson[item.id] || {};
+            const allChecked = people.length > 0 && people.every((_, idx) => !!itemChecks[idx]);
+            if (allChecked) gearAllDone++;
             const safeText = (item.text || '').replace(/"/g, '&quot;');
             const safeOwner = (item.owner || '').replace(/"/g, '&quot;');
+
+            const checkboxesHtml = people.map((pName, pIdx) => {
+              const checked = !!itemChecks[pIdx];
+              return `
+                <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border cursor-pointer select-none transition text-xs font-bold ${
+                  checked
+                    ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                    : 'bg-white text-navy border-amber-300 hover:border-emerald-500 hover:text-emerald-700'
+                }">
+                  <input
+                    type="checkbox"
+                    ${checked ? 'checked' : ''}
+                    onchange="window.togglePackingForPerson('${item.id}', ${pIdx})"
+                    class="h-4 w-4 rounded border-amber-300 accent-emerald-600 cursor-pointer"
+                  />
+                  <span>${pName}${checked ? ' ✅' : ''}</span>
+                </label>
+              `;
+            }).join('');
+
             return `
               <div class="flex items-start gap-3 p-3.5 rounded-xl border transition ${
-                isDone ? 'bg-creamDark border-amber-200 opacity-75' : 'bg-cream/40 border-amber-200/70 hover:bg-creamDark/50'
+                allChecked ? 'bg-emerald-50/70 border-emerald-200 opacity-85' : 'bg-cream/40 border-amber-200/70 hover:bg-creamDark/50'
               }">
-                <input
-                  type="checkbox"
-                  ${isDone ? 'checked' : ''}
-                  onchange="window.togglePacking('${item.id}')"
-                  class="mt-1 h-5 w-5 rounded border-amber-300 text-winterRed focus:ring-winterRed shrink-0 cursor-pointer"
-                />
-                <div class="flex-1 min-w-0 space-y-1.5">
+                <div class="flex-1 min-w-0 space-y-2">
                   <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="inline-block text-[11px] font-bold text-winterRed bg-winterRedSoft px-2 py-0.5 rounded-full">
-                      ${item.category || '裝備'}
-                    </span>
-                    <div class="flex items-center gap-1.5">
-                      <span class="text-[11px] text-slate-500 font-semibold">👤 邊個帶：</span>
-                      <input
-                        type="text"
-                        value="${safeOwner}"
-                        placeholder="填寫名字"
-                        aria-label="填寫負責攜帶嘅人"
-                        onchange="window.updatePackingItemField('${item.id}', 'owner', this.value)"
-                        onkeydown="if(event.key==='Enter'){this.blur();}"
-                        class="w-24 sm:w-28 text-xs font-bold text-navy px-2 py-0.5 rounded-lg bg-white border border-amber-200 focus:outline-none focus:ring-1 focus:ring-warmGold"
-                      />
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="inline-block text-[11px] font-bold text-winterRed bg-winterRedSoft px-2 py-0.5 rounded-full">
+                        ${item.category || '裝備'}
+                      </span>
+                      <div class="flex items-center gap-1">
+                        <span class="text-[11px] text-slate-500 font-semibold">備註：</span>
+                        <input
+                          type="text"
+                          value="${safeOwner}"
+                          placeholder="例如：共用／指定誰帶"
+                          aria-label="填寫備註"
+                          onchange="window.updatePackingItemField('${item.id}', 'owner', this.value)"
+                          onkeydown="if(event.key==='Enter'){this.blur();}"
+                          class="w-28 sm:w-32 text-xs font-medium text-navy px-2 py-0.5 rounded-lg bg-white border border-amber-200 focus:outline-none focus:ring-1 focus:ring-warmGold"
+                        />
+                      </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      ${checkboxesHtml}
                       <button
                         type="button"
                         onclick="window.removePackingItem('${item.id}')"
@@ -3482,7 +3597,7 @@
                     onchange="window.updatePackingItemField('${item.id}', 'text', this.value)"
                     onkeydown="if(event.key==='Enter'){this.blur();}"
                     class="w-full text-sm text-navy bg-transparent border border-transparent hover:border-amber-200 focus:bg-white focus:border-warmGold rounded-lg px-1.5 py-0.5 -mx-1.5 focus:outline-none transition ${
-                      isDone ? 'line-through text-slate-500' : ''
+                      allChecked ? 'line-through text-slate-500' : ''
                     }"
                   />
                 </div>
@@ -3492,7 +3607,7 @@
         }
       }
       const gearProg = document.getElementById('packing-progress');
-      if (gearProg) gearProg.textContent = `${gearDone} / ${gearItems.length}`;
+      if (gearProg) gearProg.textContent = `${gearAllDone} / ${gearItems.length}`;
 
       // Render Tips & Booking Confirmations section
       let tipsDone = 0;
