@@ -811,7 +811,7 @@
           ></textarea>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label for="edit-payment" class="block text-xs font-bold text-navy mb-1">使用票券 / 支付方式</label>
             <input
@@ -822,7 +822,16 @@
             />
           </div>
           <div>
-            <label for="edit-maps-query" class="block text-xs font-bold text-navy mb-1">Google Maps 搜尋地點（自動更新導航）</label>
+            <label for="edit-origin" class="block text-xs font-bold text-navy mb-1">起點（留空自動用上站）</label>
+            <input
+              id="edit-origin"
+              type="text"
+              placeholder="例如：Via Inn Prime Akasaka"
+              class="w-full px-3 py-2 rounded-xl bg-white border border-amber-200 focus:outline-none focus:ring-2 focus:ring-warmGold"
+            />
+          </div>
+          <div>
+            <label for="edit-maps-query" class="block text-xs font-bold text-navy mb-1">終點 / Google Maps 搜尋</label>
             <input
               id="edit-maps-query"
               type="text"
@@ -2025,24 +2034,60 @@
       return m > 0 ? `約 ${h} 小時 ${m} 分鐘` : `約 ${h} 小時`;
     }
 
+    async function resolveTextCoord(text) {
+      const direct = getCoordForText(text);
+      if (direct) return direct;
+      const query = (text || '').trim();
+      if (!query) return null;
+      if (geocodeCache[query]) return geocodeCache[query];
+      try {
+        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query + ' Tokyo Japan')}`;
+        const res = await fetch(url, { headers: { 'Accept-Language': 'ja,zh-TW,en' } });
+        if (!res.ok) return null;
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          const coord = [parseFloat(data[0].lat), parseFloat(data[0].lon)];
+          if (!isNaN(coord[0]) && !isNaN(coord[1])) {
+            geocodeCache[query] = coord;
+            return coord;
+          }
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function haversineKm(c1, c2) {
+      const R = 6371;
+      const toRad = (d) => (d * Math.PI) / 180;
+      const dLat = toRad(c2[0] - c1[0]);
+      const dLon = toRad(c2[1] - c1[1]);
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(c1[0])) * Math.cos(toRad(c2[0])) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
     window.changeActivityTravelMode = async function (day, id, newMode) {
       const updatedDays = JSON.parse(JSON.stringify(itineraryDays));
       const dayObj = updatedDays.find((d) => d.day === day);
       if (!dayObj) return;
-      const act = dayObj.activities.find((a) => a.id === id);
-      if (!act) return;
+      const actIdx = dayObj.activities.findIndex((a) => a.id === id);
+      if (actIdx === -1) return;
+      const act = dayObj.activities[actIdx];
 
       act.travelMode = newMode;
-      // Clear previous estimate while recalculating
       act.estimatedDuration = '';
       act.estimatedDistance = '';
       pushSharedState({ itineraryDays: updatedDays });
       renderItinerary();
       showToast(`已切換為 ${TRAVEL_MODE_LABELS[newMode] || newMode}，計算路線中…`);
 
-      // Compute free route estimate via OSRM if coordinates exist
-      const origCoord = getCoordForText(act.origin);
-      const destCoord = getCoordForText(act.mapsQuery) || getCoordForText(act.destination) || getCoordForText(act.title);
+      const prevPlace = actIdx > 0 ? getActivityPlaceLabel(dayObj.activities[actIdx - 1]) : '';
+      const originLabel = (act.manualOrigin && act.origin) ? act.origin : (prevPlace || act.origin || 'Via Inn Prime Akasaka');
+      const destLabel = getActivityPlaceLabel(act);
+
+      const origCoord = await resolveTextCoord(originLabel);
+      const destCoord = await resolveTextCoord(destLabel);
       if (!origCoord || !destCoord) return;
 
       const osrmProfile = newMode === 'walking' ? 'foot' : 'driving';
@@ -2053,34 +2098,37 @@
         if (!data) {
           const url = `https://router.project-osrm.org/route/v1/${osrmProfile}/${origCoord[1]},${origCoord[0]};${destCoord[1]},${destCoord[0]}?overview=false`;
           const res = await fetch(url);
-          if (!res.ok) throw new Error('OSRM error');
-          const json = await res.json();
-          if (json.routes && json.routes[0]) {
-            data = { distance: json.routes[0].distance, duration: json.routes[0].duration };
-            routeEstimateCache[cacheKey] = data;
+          if (res.ok) {
+            const json = await res.json();
+            if (json.routes && json.routes[0]) {
+              data = { distance: json.routes[0].distance, duration: json.routes[0].duration };
+              routeEstimateCache[cacheKey] = data;
+            }
           }
         }
-        if (data) {
-          const distKmNum = data.distance / 1000;
-          const distKm = distKmNum.toFixed(1);
-          let mins = data.duration / 60;
-          if (newMode === 'bus') {
-            // Bus is slower than car due to stops and waiting buffer
-            mins = mins * 1.45 + 6;
-          } else if (newMode === 'transit') {
-            // Rough rail/metro estimate based on distance:
-            // Shinkansen/long-distance (>80km) ~65km/h avg + 12m transfer; city metro/suburban ~28km/h avg + 8m transfer
-            mins = distKmNum > 80 ? (distKmNum / 65) * 60 + 12 : (distKmNum / 28) * 60 + 8;
-          }
-          const latestDays = JSON.parse(JSON.stringify(itineraryDays));
-          const latestDayObj = latestDays.find((d) => d.day === day);
-          const latestAct = latestDayObj?.activities.find((a) => a.id === id);
-          if (latestAct && latestAct.travelMode === newMode) {
-            latestAct.estimatedDistance = `${distKm} km`;
-            latestAct.estimatedDuration = formatDurationMins(mins);
-            pushSharedState({ itineraryDays: latestDays });
-            renderItinerary();
-          }
+        const distKmNum = data ? data.distance / 1000 : haversineKm(origCoord, destCoord) * 1.25;
+        const distKm = distKmNum.toFixed(1);
+        let mins;
+        if (newMode === 'walking') {
+          mins = data ? data.duration / 60 : (distKmNum / 4.8) * 60;
+        } else if (newMode === 'driving') {
+          mins = data ? data.duration / 60 : (distKmNum / 32) * 60 + 5;
+        } else if (newMode === 'bus') {
+          const baseDriveMins = data ? data.duration / 60 : (distKmNum / 28) * 60;
+          mins = baseDriveMins * 1.35 + 8;
+        } else {
+          // transit (metro/JR/shinkansen)
+          mins = distKmNum > 80 ? (distKmNum / 130) * 60 + 18 : (distKmNum / 28) * 60 + 8;
+        }
+
+        const latestDays = JSON.parse(JSON.stringify(itineraryDays));
+        const latestDayObj = latestDays.find((d) => d.day === day);
+        const latestAct = latestDayObj?.activities.find((a) => a.id === id);
+        if (latestAct && latestAct.travelMode === newMode) {
+          latestAct.estimatedDistance = `${distKm} km`;
+          latestAct.estimatedDuration = formatDurationMins(mins);
+          pushSharedState({ itineraryDays: latestDays });
+          renderItinerary();
         }
       } catch (e) {
         console.warn('Route estimate failed:', e);
@@ -3221,6 +3269,7 @@
       document.getElementById('edit-payment').value = act.payment || '';
       document.getElementById('edit-fare').value = act.fare ?? 0;
       document.getElementById('edit-note').value = act.note || '';
+      document.getElementById('edit-origin').value = act.origin || '';
       document.getElementById('edit-maps-query').value = act.mapsQuery || act.destination || '';
       document.getElementById('edit-booking-url').value = act.bookingUrl || '';
       document.getElementById('edit-move-day').value = String(day);
@@ -3243,6 +3292,7 @@
       document.getElementById('edit-payment').value = 'Suica';
       document.getElementById('edit-fare').value = 0;
       document.getElementById('edit-note').value = '';
+      document.getElementById('edit-origin').value = '';
       document.getElementById('edit-maps-query').value = '';
       document.getElementById('edit-booking-url').value = '';
       document.getElementById('edit-move-day').value = String(day);
@@ -3269,6 +3319,7 @@
       const dayObj = updatedDays.find((d) => d.day === day);
       if (!dayObj) return;
 
+      const manualOrigin = document.getElementById('edit-origin').value.trim();
       const payload = {
         time: document.getElementById('edit-time').value.trim(),
         title: document.getElementById('edit-title').value.trim(),
@@ -3277,6 +3328,7 @@
         payment: document.getElementById('edit-payment').value.trim(),
         fare: Math.max(0, parseInt(document.getElementById('edit-fare').value, 10) || 0),
         note: document.getElementById('edit-note').value.trim(),
+        origin: manualOrigin,
         mapsQuery: document.getElementById('edit-maps-query').value.trim(),
         bookingUrl: document.getElementById('edit-booking-url').value.trim(),
       };
@@ -3286,7 +3338,12 @@
       if (id) {
         const idx = dayObj.activities.findIndex((a) => a.id === id);
         if (idx !== -1) {
-          const updatedAct = { ...dayObj.activities[idx], ...payload };
+          const updatedAct = {
+            ...dayObj.activities[idx],
+            ...payload,
+            origin: payload.origin || dayObj.activities[idx].origin || 'Via Inn Prime Akasaka',
+            manualOrigin: !!payload.origin,
+          };
           if (targetDay !== day) {
             const destDayObj = updatedDays.find((d) => d.day === targetDay);
             if (destDayObj) {
@@ -3303,12 +3360,13 @@
         const autoOrigin = prevExisting ? (getActivityPlaceLabel(prevExisting) || 'Via Inn Prime Akasaka') : 'Via Inn Prime Akasaka';
         dayObj.activities.push({
           id: `d${day}-custom-${Date.now()}`,
-          origin: autoOrigin,
-          autoChainRoute: true,
+          ...payload,
+          origin: payload.origin || autoOrigin,
+          manualOrigin: !!payload.origin,
+          autoChainRoute: !payload.origin,
           isHighlight: false,
           liveStatusUrl: 'https://www.tokyometro.jp/lang_tcn/index.html',
           liveStatusLabel: '🚇 即時運行',
-          ...payload,
         });
       }
 
