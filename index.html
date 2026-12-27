@@ -2034,14 +2034,30 @@
       return m > 0 ? `約 ${h} 小時 ${m} 分鐘` : `約 ${h} 小時`;
     }
 
+    function cleanMultiLocationQuery(text) {
+      if (!text) return '';
+      let s = String(text);
+      s = s.replace(/\([^)]*\)|\[[^\]]*\]|（[^）]*）/g, ' ');
+      s = s.replace(/^(晚餐|午餐|早午餐|早餐|下午茶|回程|前往|出發)[：:]\s*/i, '');
+      const parts = s.split(/(?:➔|→|->|=>|｜|\|)/).map((p) => p.trim()).filter(Boolean);
+      if (parts.length > 1) {
+        const nonReturn = parts.filter((p) => !/^(返|回)(赤坂|酒店|飯店|民宿)/.test(p));
+        s = nonReturn.length > 0 ? nonReturn[nonReturn.length - 1] : parts[parts.length - 1];
+      }
+      return s.replace(/\s+/g, ' ').trim();
+    }
+
+    const activityEstimateMap = {};
+
     async function resolveTextCoord(text) {
-      const direct = getCoordForText(text);
+      const cleaned = cleanMultiLocationQuery(text);
+      const direct = getCoordForText(cleaned) || getCoordForText(text);
       if (direct) return direct;
-      const query = (text || '').trim();
+      const query = cleaned || (text || '').trim();
       if (!query) return null;
       if (geocodeCache[query]) return geocodeCache[query];
       try {
-        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query + ' Tokyo Japan')}`;
+        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=jp&q=${encodeURIComponent(query + ' Tokyo Japan')}`;
         const res = await fetch(url, { headers: { 'Accept-Language': 'ja,zh-TW,en' } });
         if (!res.ok) return null;
         const data = await res.json();
@@ -2067,6 +2083,27 @@
       return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
+    function estimateTravelMinutes(mode, distKmNum, osrmDurationSec) {
+      const driveMins = osrmDurationSec ? osrmDurationSec / 60 : (distKmNum / 30) * 60 + 5;
+      if (mode === 'walking') {
+        return osrmDurationSec ? osrmDurationSec / 60 : (distKmNum / 4.8) * 60;
+      }
+      if (mode === 'driving') {
+        return driveMins;
+      }
+      if (mode === 'bus') {
+        return driveMins * 1.35 + 8;
+      }
+      // transit (metro / JR / shinkansen)
+      if (distKmNum > 80) {
+        return (distKmNum / 115) * 60 + 25;
+      }
+      if (distKmNum > 5) {
+        return (distKmNum / 28) * 60 + 10;
+      }
+      return (distKmNum / 22) * 60 + 6;
+    }
+
     window.changeActivityTravelMode = async function (day, id, newMode) {
       const updatedDays = JSON.parse(JSON.stringify(itineraryDays));
       const dayObj = updatedDays.find((d) => d.day === day);
@@ -2075,9 +2112,17 @@
       if (actIdx === -1) return;
       const act = dayObj.activities[actIdx];
 
+      if (!newMode) {
+        act.travelMode = '';
+        delete activityEstimateMap[id];
+        pushSharedState({ itineraryDays: updatedDays });
+        renderItinerary();
+        showToast('已取消交通工具估算');
+        return;
+      }
+
       act.travelMode = newMode;
-      act.estimatedDuration = '';
-      act.estimatedDistance = '';
+      activityEstimateMap[id] = { mode: newMode, loading: true };
       pushSharedState({ itineraryDays: updatedDays });
       renderItinerary();
       showToast(`已切換為 ${TRAVEL_MODE_LABELS[newMode] || newMode}，計算路線中…`);
@@ -2088,7 +2133,11 @@
 
       const origCoord = await resolveTextCoord(originLabel);
       const destCoord = await resolveTextCoord(destLabel);
-      if (!origCoord || !destCoord) return;
+      if (!origCoord || !destCoord) {
+        delete activityEstimateMap[id];
+        renderItinerary();
+        return;
+      }
 
       const osrmProfile = newMode === 'walking' ? 'foot' : 'driving';
       const cacheKey = `${osrmProfile}:${origCoord.join(',')}:${destCoord.join(',')}`;
@@ -2107,31 +2156,18 @@
           }
         }
         const distKmNum = data ? data.distance / 1000 : haversineKm(origCoord, destCoord) * 1.25;
-        const distKm = distKmNum.toFixed(1);
-        let mins;
-        if (newMode === 'walking') {
-          mins = data ? data.duration / 60 : (distKmNum / 4.8) * 60;
-        } else if (newMode === 'driving') {
-          mins = data ? data.duration / 60 : (distKmNum / 32) * 60 + 5;
-        } else if (newMode === 'bus') {
-          const baseDriveMins = data ? data.duration / 60 : (distKmNum / 28) * 60;
-          mins = baseDriveMins * 1.35 + 8;
-        } else {
-          // transit (metro/JR/shinkansen)
-          mins = distKmNum > 80 ? (distKmNum / 130) * 60 + 18 : (distKmNum / 28) * 60 + 8;
-        }
-
-        const latestDays = JSON.parse(JSON.stringify(itineraryDays));
-        const latestDayObj = latestDays.find((d) => d.day === day);
-        const latestAct = latestDayObj?.activities.find((a) => a.id === id);
-        if (latestAct && latestAct.travelMode === newMode) {
-          latestAct.estimatedDistance = `${distKm} km`;
-          latestAct.estimatedDuration = formatDurationMins(mins);
-          pushSharedState({ itineraryDays: latestDays });
-          renderItinerary();
-        }
+        const mins = estimateTravelMinutes(newMode, distKmNum, data ? data.duration : null);
+        activityEstimateMap[id] = {
+          mode: newMode,
+          loading: false,
+          distance: `${distKmNum.toFixed(1)} km`,
+          duration: formatDurationMins(mins),
+        };
+        renderItinerary();
       } catch (e) {
         console.warn('Route estimate failed:', e);
+        delete activityEstimateMap[id];
+        renderItinerary();
       }
     };
 
@@ -2280,40 +2316,16 @@
 
     let routeRenderToken = 0;
 
-    async function renderRouteMap() {
-      initRouteMap();
-      if (!routeMap || !routeLayerGroup) return;
-      const token = ++routeRenderToken;
+    function drawMapForEntries(dayEntries, fitBounds) {
       routeLayerGroup.clearLayers();
       lastRoutePoints = [];
       routeMarkersByKey = {};
-
-      const daysToShow = selectedDay === 'all' ? itineraryDays : itineraryDays.filter((d) => d.day === selectedDay);
-      const mapTitle = document.getElementById('map-panel-title');
-      const legendEl = document.getElementById('map-legend');
-      if (mapTitle) {
-        mapTitle.textContent = selectedDay === 'all' ? '🗺️ 7 日路線總地圖' : `🗺️ Day ${selectedDay} 路線地圖`;
-      }
-
-      const dayColors = ['#C53030', '#1E3A5F', '#B7791F', '#047857', '#6D28D9', '#BE185D', '#0369A1'];
-      const dayEntries = [];
-
-      for (const dayObj of daysToShow) {
-        const color = dayColors[(dayObj.day - 1) % dayColors.length];
-        const items = [];
-        for (let idx = 0; idx < dayObj.activities.length; idx++) {
-          const act = dayObj.activities[idx];
-          const coord = await resolveActivityCoord(act);
-          if (token !== routeRenderToken) return;
-          items.push({ act, idx, coord });
-        }
-        dayEntries.push({ dayObj, color, items });
-      }
 
       const legendItems = [];
       dayEntries.forEach(({ dayObj, color, items }) => {
         const pts = [];
         items.forEach(({ act, idx, coord }) => {
+          const pinNum = idx + 1;
           const key = `${dayObj.day}-${act.id}`;
           const safeTitle = (act.title || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
           const shortTitle = safeTitle.length > 14 ? safeTitle.slice(0, 14) + '…' : safeTitle;
@@ -2324,22 +2336,22 @@
 
             const icon = L.divIcon({
               className: 'custom-map-pin',
-              html: `<div style="background:${color};color:#fff;width:24px;height:24px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);">${idx + 1}</div>`,
+              html: `<div style="background:${color};color:#fff;width:24px;height:24px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);">${pinNum}</div>`,
               iconSize: [24, 24],
               iconAnchor: [12, 12],
             });
 
             const marker = L.marker(coord, { icon }).addTo(routeLayerGroup);
-            marker.bindPopup(`<div style="font-size:12px;line-height:1.4;"><strong>Day ${dayObj.day} ・ ${idx + 1}</strong><br/><span style="color:#C53030;font-weight:700;">${act.time}</span><br/>${safeTitle}</div>`);
+            marker.bindPopup(`<div style="font-size:12px;line-height:1.4;"><strong>Day ${dayObj.day} ・ ${pinNum}</strong><br/><span style="color:#C53030;font-weight:700;">${act.time}</span><br/>${safeTitle}</div>`);
             routeMarkersByKey[key] = { coord, marker };
 
             legendItems.push(
-              `<button type="button" onclick="window.focusMapPin('${key}', ${coord[0]}, ${coord[1]})" class="inline-flex items-center gap-1 bg-white hover:bg-warmGoldSoft px-2 py-0.5 rounded-full border border-amber-200 hover:border-warmGold cursor-pointer transition"><b style="color:${color}">●</b> ${idx + 1}. ${shortTitle}</button>`
+              `<button type="button" onclick="window.focusMapPin('${key}', ${coord[0]}, ${coord[1]})" class="inline-flex items-center gap-1 bg-white hover:bg-warmGoldSoft px-2 py-0.5 rounded-full border border-amber-200 hover:border-warmGold cursor-pointer transition"><b style="color:${color}">●</b> ${pinNum}. ${shortTitle}</button>`
             );
           } else {
             const fallback = [35.6762, 139.7503];
             legendItems.push(
-              `<button type="button" onclick="window.focusMapPin('${key}', ${fallback[0]}, ${fallback[1]})" title="未能精準定位，點擊查看東京中心" class="inline-flex items-center gap-1 bg-creamDark/70 text-slate-500 px-2 py-0.5 rounded-full border border-amber-200/60 cursor-pointer transition"><b style="color:${color}">○</b> ${idx + 1}. ${shortTitle}</button>`
+              `<button type="button" onclick="window.focusMapPin('${key}', ${fallback[0]}, ${fallback[1]})" title="未能精準定位，點擊查看東京中心" class="inline-flex items-center gap-1 bg-creamDark/70 text-slate-500 px-2 py-0.5 rounded-full border border-amber-200/60 cursor-pointer transition"><b style="color:${color}">○</b> ${pinNum}. ${shortTitle}</button>`
             );
           }
         });
@@ -2349,12 +2361,60 @@
         }
       });
 
+      const legendEl = document.getElementById('map-legend');
       if (legendEl) {
         legendEl.innerHTML = legendItems.length
           ? legendItems.join('')
           : '<span class="text-slate-400">未找到當日景點座標</span>';
       }
-      window.fitRouteMapBounds();
+      if (fitBounds) window.fitRouteMapBounds();
+    }
+
+    async function renderRouteMap() {
+      initRouteMap();
+      if (!routeMap || !routeLayerGroup) return;
+      const token = ++routeRenderToken;
+
+      const daysToShow = selectedDay === 'all' ? itineraryDays : itineraryDays.filter((d) => d.day === selectedDay);
+      const mapTitle = document.getElementById('map-panel-title');
+      if (mapTitle) {
+        mapTitle.textContent = selectedDay === 'all' ? '🗺️ 7 日路線總地圖' : `🗺️ Day ${selectedDay} 路線地圖`;
+      }
+
+      const dayColors = ['#C53030', '#1E3A5F', '#B7791F', '#047857', '#6D28D9', '#BE185D', '#0369A1'];
+
+      // 1. Immediate synchronous draw using local coordinates so numbering is always 1..N in order
+      const immediateEntries = daysToShow.map((dayObj) => {
+        const color = dayColors[(dayObj.day - 1) % dayColors.length];
+        const items = dayObj.activities.map((act, idx) => {
+          const cleaned = cleanMultiLocationQuery(act.mapsQuery || act.destination || act.title || '');
+          const coord = getCoordForText(cleaned) || getCoordForText(act.mapsQuery) || getCoordForText(act.destination) || null;
+          return { act, idx, coord };
+        });
+        return { dayObj, color, items };
+      });
+      drawMapForEntries(immediateEntries, true);
+
+      // 2. Async Nominatim enrichment for any missing pins (keeps exact same index order)
+      let anyResolved = false;
+      const resolvedEntries = [];
+      for (const entry of immediateEntries) {
+        const nextItems = [];
+        for (const item of entry.items) {
+          if (item.coord) {
+            nextItems.push(item);
+            continue;
+          }
+          const coord = await resolveActivityCoord(item.act);
+          if (token !== routeRenderToken) return;
+          if (coord) anyResolved = true;
+          nextItems.push({ ...item, coord });
+        }
+        resolvedEntries.push({ dayObj: entry.dayObj, color: entry.color, items: nextItems });
+      }
+      if (anyResolved && token === routeRenderToken) {
+        drawMapForEntries(resolvedEntries, true);
+      }
     }
 
     // ==================== 7-DAY TIMELINE OVERVIEW ====================
@@ -2884,7 +2944,7 @@
             .map((act, idx) => {
               const isDone = !!sharedState.checkedActivities[act.id];
               const mapsQuery = act.mapsQuery || act.destination || act.title;
-              const travelMode = act.travelMode || 'transit';
+              const travelMode = act.travelMode || '';
               const prevAct = idx > 0 ? dayObj.activities[idx - 1] : null;
               const prevPlace = prevAct ? getActivityPlaceLabel(prevAct) : '';
               const autoPrevOrigin = prevPlace || 'Via Inn Prime Akasaka';
@@ -2976,11 +3036,16 @@
                           : ''
                       }
                       ${
-                        act.estimatedDuration
-                          ? `<p class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full mt-1">
-                              ${TRAVEL_MODE_LABELS[travelMode] || ''} 估算：${act.estimatedDuration}${act.estimatedDistance ? `（約 ${act.estimatedDistance}）` : ''}
-                            </p>`
-                          : ''
+                        (() => {
+                          const est = activityEstimateMap[act.id];
+                          if (!est || est.mode !== travelMode) return '';
+                          if (est.loading) {
+                            return `<p class="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 bg-creamDark border border-amber-200 px-2 py-0.5 rounded-full mt-1">計算中…</p>`;
+                          }
+                          return `<p class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full mt-1">
+                            ${TRAVEL_MODE_LABELS[travelMode] || ''} 估算：${est.duration}${est.distance ? `（約 ${est.distance}）` : ''}
+                          </p>`;
+                        })()
                       }
 
                       ${
@@ -3008,6 +3073,7 @@
                             onchange="window.changeActivityTravelMode(${dayObj.day}, '${act.id}', this.value)"
                             class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-creamDark border border-amber-300 text-navy hover:border-warmGold focus:outline-none focus:ring-1 focus:ring-warmGold cursor-pointer"
                           >
+                            <option value="" ${!travelMode ? 'selected' : ''}>— 不估算 —</option>
                             <option value="transit" ${travelMode === 'transit' ? 'selected' : ''}>🚇 鐵路/地鐵</option>
                             <option value="bus" ${travelMode === 'bus' ? 'selected' : ''}>🚌 巴士</option>
                             <option value="driving" ${travelMode === 'driving' ? 'selected' : ''}>🚕 的士/駕車</option>
