@@ -83,6 +83,18 @@
     .activity-card.drag-over-bottom {
       box-shadow: inset 0 -4px 0 0 #c53030;
     }
+    .packing-card.dragging {
+      opacity: 0.45;
+      transform: scale(0.99);
+      border-style: dashed !important;
+      border-color: #c53030 !important;
+    }
+    .packing-card.drag-over-top {
+      box-shadow: inset 0 4px 0 0 #c53030;
+    }
+    .packing-card.drag-over-bottom {
+      box-shadow: inset 0 -4px 0 0 #c53030;
+    }
   </style>
   <!-- Leaflet Interactive Map (Free, No API Key) -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -456,7 +468,7 @@
           <input
             id="custom-exp-payer"
             type="text"
-            placeholder="付款人（如 Regina）"
+            placeholder="付款人"
             class="w-full sm:w-32 text-sm px-3 py-2 rounded-xl bg-cream border border-amber-200 focus:outline-none focus:ring-2 focus:ring-warmGold"
           />
           <button
@@ -549,7 +561,7 @@
           <input
             id="new-pack-owner"
             type="text"
-            placeholder="邊個帶？（如 Regina）"
+            placeholder="邊個帶？"
             class="w-full sm:w-36 text-xs sm:text-sm px-3 py-2 rounded-xl bg-white border border-amber-200 focus:outline-none focus:ring-2 focus:ring-warmGold"
           />
           <button
@@ -572,6 +584,21 @@
             class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white text-navy border border-amber-300 hover:border-warmGold transition shrink-0"
           >
             ＋ 加旅伴
+          </button>
+        </div>
+
+        <!-- Compact Category Summary Overview (小總清單) -->
+        <div id="packing-summary-container" class="bg-cream/60 rounded-xl p-3.5 border border-amber-200/70 space-y-2.5"></div>
+
+        <!-- Category Quick Sort / Tip -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 px-1">
+          <span>↕️ 可按住左邊「☰」拖曳或用「↑ ↓」自行排列裝備順序（即時雲端同步）</span>
+          <button
+            type="button"
+            onclick="window.sortPackingByCategory()"
+            class="px-2.5 py-1 rounded-lg bg-creamDark text-navy font-bold border border-amber-200 hover:border-warmGold transition"
+          >
+            🗂️ 按分類自動整理
           </button>
         </div>
 
@@ -3566,6 +3593,146 @@
       showToast('已刪除裝備並同步');
     };
 
+    window.movePackingItem = function (id, direction) {
+      const items = getPackingItems();
+      const idx = items.findIndex((i) => i.id === id);
+      const targetIdx = idx + direction;
+      if (idx === -1 || targetIdx < 0 || targetIdx >= items.length) return;
+      const temp = items[idx];
+      items[idx] = items[targetIdx];
+      items[targetIdx] = temp;
+      pushSharedState({ packingItems: items });
+      renderPacking();
+      showToast('已調整裝備順序並同步');
+    };
+
+    window.sortPackingByCategory = function () {
+      const order = ['冬季裝備', '證件支付', '電子產品', '個人護理', '其他'];
+      const items = getPackingItems();
+      items.sort((a, b) => {
+        const ia = order.indexOf(a.category || '其他');
+        const ib = order.indexOf(b.category || '其他');
+        const va = ia === -1 ? 99 : ia;
+        const vb = ib === -1 ? 99 : ib;
+        return va - vb;
+      });
+      pushSharedState({ packingItems: items });
+      renderPacking();
+      showToast('已按分類自動整理並同步');
+    };
+
+    // Packing Drag & Drop Reordering (Desktop + Touch)
+    let packDragId = null;
+    let packTouchState = { id: null, targetId: null, position: 'before' };
+
+    function clearPackDragIndicators() {
+      document.querySelectorAll('.packing-card').forEach((el) => {
+        el.classList.remove('dragging', 'drag-over-top', 'drag-over-bottom');
+      });
+    }
+
+    function reorderPackingItems(draggedId, targetId, insertAfter) {
+      if (!draggedId || !targetId || draggedId === targetId) return;
+      const items = getPackingItems();
+      const fromIdx = items.findIndex((i) => i.id === draggedId);
+      if (fromIdx === -1) return;
+      const [moved] = items.splice(fromIdx, 1);
+      let toIdx = items.findIndex((i) => i.id === targetId);
+      if (toIdx === -1) return;
+      if (insertAfter) toIdx += 1;
+      items.splice(toIdx, 0, moved);
+      pushSharedState({ packingItems: items });
+      renderPacking();
+      showToast('已重新排列裝備並同步');
+    }
+
+    window.handlePackDragStart = function (e, id) {
+      packDragId = id;
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', id);
+      setTimeout(() => { e.currentTarget?.classList.add('dragging'); }, 0);
+    };
+
+    window.handlePackDragOver = function (e) {
+      if (!packDragId) return;
+      const card = e.currentTarget;
+      const targetId = card.dataset.packId;
+      if (!targetId || targetId === packDragId) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      const rect = card.getBoundingClientRect();
+      const isAfter = e.clientY > rect.top + rect.height / 2;
+      card.classList.toggle('drag-over-bottom', isAfter);
+      card.classList.toggle('drag-over-top', !isAfter);
+    };
+
+    window.handlePackDragLeave = function (e) {
+      e.currentTarget.classList.remove('drag-over-top', 'drag-over-bottom');
+    };
+
+    window.handlePackDrop = function (e, targetId) {
+      e.preventDefault();
+      const card = e.currentTarget;
+      const rect = card.getBoundingClientRect();
+      const insertAfter = e.clientY > rect.top + rect.height / 2;
+      if (packDragId && packDragId !== targetId) {
+        reorderPackingItems(packDragId, targetId, insertAfter);
+      }
+      clearPackDragIndicators();
+      packDragId = null;
+    };
+
+    window.handlePackDragEnd = function () {
+      clearPackDragIndicators();
+      packDragId = null;
+    };
+
+    window.handlePackTouchStart = function (e, id) {
+      packTouchState = { id, targetId: null, position: 'before' };
+      const card = e.currentTarget.closest('.packing-card');
+      if (card) card.classList.add('dragging');
+    };
+
+    window.handlePackTouchMove = function (e) {
+      if (!packTouchState.id) return;
+      e.preventDefault();
+      const touch = e.touches[0];
+      if (!touch) return;
+      document.querySelectorAll('.packing-card').forEach((el) => {
+        el.classList.remove('drag-over-top', 'drag-over-bottom');
+      });
+      const elUnder = document.elementFromPoint(touch.clientX, touch.clientY);
+      const targetCard = elUnder?.closest?.('.packing-card');
+      if (!targetCard) return;
+      const targetId = targetCard.dataset.packId;
+      if (!targetId || targetId === packTouchState.id) {
+        packTouchState.targetId = null;
+        return;
+      }
+      const rect = targetCard.getBoundingClientRect();
+      const isAfter = touch.clientY > rect.top + rect.height / 2;
+      packTouchState.targetId = targetId;
+      packTouchState.position = isAfter ? 'after' : 'before';
+      targetCard.classList.toggle('drag-over-bottom', isAfter);
+      targetCard.classList.toggle('drag-over-top', !isAfter);
+    };
+
+    window.handlePackTouchEnd = function () {
+      if (packTouchState.id && packTouchState.targetId) {
+        reorderPackingItems(packTouchState.id, packTouchState.targetId, packTouchState.position === 'after');
+      }
+      clearPackDragIndicators();
+      packTouchState = { id: null, targetId: null, position: 'before' };
+    };
+
+    window.jumpToPackingItem = function (id) {
+      const el = document.querySelector(`.packing-card[data-pack-id="${id}"]`);
+      if (!el) return;
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.classList.add('ring-2', 'ring-warmGold');
+      setTimeout(() => el.classList.remove('ring-2', 'ring-warmGold'), 1200);
+    };
+
     function renderPacking() {
       const gearItems = getPackingItems();
       const people = Array.isArray(sharedState.packingPeople) && sharedState.packingPeople.length > 0
@@ -3593,15 +3760,73 @@
         `).join('');
       }
 
+      // Render compact Category Summary Overview (小總清單)
+      const summaryContainer = document.getElementById('packing-summary-container');
+      if (summaryContainer) {
+        if (gearItems.length === 0) {
+          summaryContainer.innerHTML = '<div class="text-xs text-slate-400 text-center">暫無裝備，新增後會自動按分類顯示於此。</div>';
+        } else {
+          const catOrder = ['冬季裝備', '證件支付', '電子產品', '個人護理', '其他'];
+          const grouped = {};
+          gearItems.forEach((item) => {
+            const cat = item.category || '其他';
+            if (!grouped[cat]) grouped[cat] = [];
+            grouped[cat].push(item);
+          });
+          const cats = Object.keys(grouped).sort((a, b) => {
+            const ia = catOrder.indexOf(a);
+            const ib = catOrder.indexOf(b);
+            return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+          });
+          summaryContainer.innerHTML = `
+            <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-amber-200/60">
+              <span class="text-xs font-bold text-navy">📋 裝備分類小總清單（一眼睇哂）</span>
+              <span class="text-[10px] text-slate-500">點擊項目可快速跳轉</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+              ${cats.map((cat) => {
+                const list = grouped[cat];
+                const doneCount = list.filter((it) => {
+                  const checks = byPerson[it.id] || {};
+                  return people.length > 0 && people.every((_, idx) => !!checks[idx]);
+                }).length;
+                const tags = list.map((it) => {
+                  const checks = byPerson[it.id] || {};
+                  const allDone = people.length > 0 && people.every((_, idx) => !!checks[idx]);
+                  const safeLabel = (it.text || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                  const shortLabel = safeLabel.length > 18 ? safeLabel.slice(0, 18) + '…' : safeLabel;
+                  return `<button type="button" onclick="window.jumpToPackingItem('${it.id}')" class="text-left text-[11px] px-2 py-0.5 rounded-md border transition truncate max-w-full ${
+                    allDone
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200 line-through opacity-80'
+                      : 'bg-white text-navy border-amber-200/80 hover:border-warmGold'
+                  }">${allDone ? '✅ ' : '• '}${shortLabel}</button>`;
+                }).join('');
+                return `
+                  <div class="bg-white/80 rounded-xl p-2.5 border border-amber-200/60 space-y-1.5">
+                    <div class="flex items-center justify-between text-[11px] font-bold">
+                      <span class="text-winterRed">${cat}</span>
+                      <span class="text-slate-500">${doneCount} / ${list.length}</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1">${tags}</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+        }
+      }
+
       let gearAllDone = 0;
       const gearContainer = document.getElementById('packing-list-container');
       if (gearContainer) {
         if (gearItems.length === 0) {
           gearContainer.innerHTML = `<div class="py-4 text-xs text-slate-400 text-center">暫無裝備項目，可在上方表單新增。</div>`;
         } else {
-          gearContainer.innerHTML = gearItems.map((item) => {
+          gearContainer.innerHTML = gearItems.map((item, idx) => {
+            const isFirst = idx === 0;
+            const isLast = idx === gearItems.length - 1;
             const itemChecks = byPerson[item.id] || {};
-            const allChecked = people.length > 0 && people.every((_, idx) => !!itemChecks[idx]);
+            const allChecked = people.length > 0 && people.every((_, pIdx) => !!itemChecks[pIdx]);
             if (allChecked) gearAllDone++;
             const safeText = (item.text || '').replace(/"/g, '&quot;');
             const safeOwner = (item.owner || '').replace(/"/g, '&quot;');
@@ -3626,9 +3851,49 @@
             }).join('');
 
             return `
-              <div class="flex items-start gap-3 p-3.5 rounded-xl border transition ${
-                allChecked ? 'bg-emerald-50/70 border-emerald-200 opacity-85' : 'bg-cream/40 border-amber-200/70 hover:bg-creamDark/50'
-              }">
+              <div
+                data-pack-id="${item.id}"
+                draggable="true"
+                ondragstart="window.handlePackDragStart(event, '${item.id}')"
+                ondragover="window.handlePackDragOver(event)"
+                ondragleave="window.handlePackDragLeave(event)"
+                ondrop="window.handlePackDrop(event, '${item.id}')"
+                ondragend="window.handlePackDragEnd(event)"
+                class="packing-card flex items-start gap-2.5 p-3.5 rounded-xl border transition ${
+                  allChecked ? 'bg-emerald-50/70 border-emerald-200 opacity-85' : 'bg-cream/40 border-amber-200/70 hover:bg-creamDark/50'
+                }"
+              >
+                <div class="flex flex-col items-center gap-1 shrink-0 pt-0.5">
+                  <button
+                    type="button"
+                    title="按住拖曳排序"
+                    aria-label="拖曳排序"
+                    ontouchstart="window.handlePackTouchStart(event, '${item.id}')"
+                    ontouchmove="window.handlePackTouchMove(event)"
+                    ontouchend="window.handlePackTouchEnd(event)"
+                    class="drag-handle px-1.5 py-0.5 rounded text-slate-400 hover:text-navy hover:bg-creamDark text-sm leading-none"
+                  >
+                    ☰
+                  </button>
+                  <button
+                    type="button"
+                    onclick="window.movePackingItem('${item.id}', -1)"
+                    ${isFirst ? 'disabled' : ''}
+                    title="上移"
+                    class="w-6 h-5 rounded text-[10px] font-bold border border-amber-200 bg-white text-navy hover:bg-creamDark disabled:opacity-30 disabled:cursor-not-allowed leading-none"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    onclick="window.movePackingItem('${item.id}', 1)"
+                    ${isLast ? 'disabled' : ''}
+                    title="下移"
+                    class="w-6 h-5 rounded text-[10px] font-bold border border-amber-200 bg-white text-navy hover:bg-creamDark disabled:opacity-30 disabled:cursor-not-allowed leading-none"
+                  >
+                    ↓
+                  </button>
+                </div>
                 <div class="flex-1 min-w-0 space-y-2">
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="flex flex-wrap items-center gap-2">
