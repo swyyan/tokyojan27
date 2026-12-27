@@ -2886,36 +2886,13 @@
               const mapsQuery = act.mapsQuery || act.destination || act.title;
               const travelMode = act.travelMode || 'transit';
               const prevAct = idx > 0 ? dayObj.activities[idx - 1] : null;
-              const nextAct = idx < dayObj.activities.length - 1 ? dayObj.activities[idx + 1] : null;
               const prevPlace = prevAct ? getActivityPlaceLabel(prevAct) : '';
-              const nextPlace = nextAct ? getActivityPlaceLabel(nextAct) : '';
-              const isCustomOrAutoChain = !!act.autoChainRoute || String(act.id || '').includes('-custom-');
-
               const autoPrevOrigin = prevPlace || 'Via Inn Prime Akasaka';
-              let navOrigin = (act.manualOrigin && act.origin) ? act.origin : autoPrevOrigin;
-              let navDest = mapsQuery;
-              let navWaypoints = [];
-              let navLabel = '🗺️ 交通導航';
+              const navOrigin = (act.manualOrigin && act.origin) ? act.origin : autoPrevOrigin;
+              const navDest = mapsQuery;
+              const navLabel = '🗺️ 交通導航';
 
-              if (isCustomOrAutoChain && prevPlace && nextPlace) {
-                // Chain: 上一個景點 -> 呢個景點 -> 下一個景點
-                navOrigin = prevPlace;
-                navDest = nextPlace;
-                navWaypoints = [mapsQuery];
-                navLabel = '🗺️ 串聯導航（上站→本站→下站）';
-              } else if (isCustomOrAutoChain && prevPlace) {
-                // No next activity: 上一個景點 -> 呢個景點
-                navOrigin = prevPlace;
-                navDest = mapsQuery;
-                navLabel = '🗺️ 交通導航（上站→本站）';
-              } else if (isCustomOrAutoChain && nextPlace) {
-                // First activity in day: 呢個景點 -> 下一個景點
-                navOrigin = mapsQuery;
-                navDest = nextPlace;
-                navLabel = '🗺️ 交通導航（本站→下站）';
-              }
-
-              const dirUrl = buildDirectionsUrl(navOrigin, navDest, travelMode, navWaypoints);
+              const dirUrl = buildDirectionsUrl(navOrigin, navDest, travelMode);
               const searchUrl = buildSearchUrl(mapsQuery);
               const isFirst = idx === 0;
               const isLast = idx === dayObj.activities.length - 1;
@@ -3040,8 +3017,8 @@
                             href="${dirUrl}"
                             target="_blank"
                             rel="noopener noreferrer"
-                            title="${isCustomOrAutoChain ? `${navOrigin} ➔ ${mapsQuery}${nextPlace ? ` ➔ ${navDest}` : ''}` : `${navOrigin} ➔ ${navDest}`}"
-                            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-navy text-white hover:bg-slateNavy transition"
+                            title="${navOrigin} ➔ ${navDest}"
+                            class="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-navy text-white hover:bg-slateNavy transition"
                           >
                             ${navLabel}
                           </a>
@@ -3344,7 +3321,7 @@
             ...payload,
             origin: payload.origin || '',
             manualOrigin: !!payload.origin,
-            autoChainRoute: !payload.origin,
+            autoChainRoute: false,
           };
           if (targetDay !== day) {
             const destDayObj = updatedDays.find((d) => d.day === targetDay);
@@ -3363,9 +3340,9 @@
         dayObj.activities.push({
           id: `d${day}-custom-${Date.now()}`,
           ...payload,
-          origin: payload.origin || autoOrigin,
+          origin: payload.origin || '',
           manualOrigin: !!payload.origin,
-          autoChainRoute: !payload.origin,
+          autoChainRoute: false,
           isHighlight: false,
           liveStatusUrl: 'https://www.tokyometro.jp/lang_tcn/index.html',
           liveStatusLabel: '🚇 即時運行',
