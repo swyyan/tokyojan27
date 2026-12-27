@@ -1987,8 +1987,17 @@
     };
 
     // ==================== URL HELPERS ====================
-    function buildDirectionsUrl(origin, destination, mode = 'transit') {
+    function getActivityPlaceLabel(act) {
+      if (!act) return '';
+      return (act.mapsQuery || act.destination || act.title || '').trim();
+    }
+
+    function buildDirectionsUrl(origin, destination, mode = 'transit', waypoints = []) {
       let url = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}`;
+      if (Array.isArray(waypoints) && waypoints.length > 0) {
+        const wpStr = waypoints.filter(Boolean).map((w) => encodeURIComponent(w)).join('|');
+        if (wpStr) url += `&waypoints=${wpStr}`;
+      }
       if (mode === 'bus') {
         url += '&travelmode=transit&transit_mode=bus';
       } else if (mode === 'driving' || mode === 'walking' || mode === 'transit') {
@@ -2748,7 +2757,36 @@
               const isDone = !!sharedState.checkedActivities[act.id];
               const mapsQuery = act.mapsQuery || act.destination || act.title;
               const travelMode = act.travelMode || 'transit';
-              const dirUrl = buildDirectionsUrl(act.origin || 'Via Inn Prime Akasaka', mapsQuery, travelMode);
+              const prevAct = idx > 0 ? dayObj.activities[idx - 1] : null;
+              const nextAct = idx < dayObj.activities.length - 1 ? dayObj.activities[idx + 1] : null;
+              const prevPlace = prevAct ? getActivityPlaceLabel(prevAct) : '';
+              const nextPlace = nextAct ? getActivityPlaceLabel(nextAct) : '';
+              const isCustomOrAutoChain = !!act.autoChainRoute || String(act.id || '').includes('-custom-');
+
+              let navOrigin = act.origin || 'Via Inn Prime Akasaka';
+              let navDest = mapsQuery;
+              let navWaypoints = [];
+              let navLabel = '🗺️ 交通導航';
+
+              if (isCustomOrAutoChain && prevPlace && nextPlace) {
+                // Chain: 上一個景點 -> 呢個景點 -> 下一個景點
+                navOrigin = prevPlace;
+                navDest = nextPlace;
+                navWaypoints = [mapsQuery];
+                navLabel = '🗺️ 串聯導航（上站→本站→下站）';
+              } else if (isCustomOrAutoChain && prevPlace) {
+                // No next activity: 上一個景點 -> 呢個景點
+                navOrigin = prevPlace;
+                navDest = mapsQuery;
+                navLabel = '🗺️ 交通導航（上站→本站）';
+              } else if (isCustomOrAutoChain && nextPlace) {
+                // First activity in day: 呢個景點 -> 下一個景點
+                navOrigin = mapsQuery;
+                navDest = nextPlace;
+                navLabel = '🗺️ 交通導航（本站→下站）';
+              }
+
+              const dirUrl = buildDirectionsUrl(navOrigin, navDest, travelMode, navWaypoints);
               const searchUrl = buildSearchUrl(mapsQuery);
               const isFirst = idx === 0;
               const isLast = idx === dayObj.activities.length - 1;
@@ -2873,9 +2911,10 @@
                             href="${dirUrl}"
                             target="_blank"
                             rel="noopener noreferrer"
+                            title="${isCustomOrAutoChain ? `${navOrigin} ➔ ${mapsQuery}${nextPlace ? ` ➔ ${navDest}` : ''}` : `${navOrigin} ➔ ${navDest}`}"
                             class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-navy text-white hover:bg-slateNavy transition"
                           >
-                            🗺️ 交通導航
+                            ${navLabel}
                           </a>
                           <a
                             href="${searchUrl}"
@@ -3180,9 +3219,12 @@
           }
         }
       } else {
+        const prevExisting = dayObj.activities.length > 0 ? dayObj.activities[dayObj.activities.length - 1] : null;
+        const autoOrigin = prevExisting ? (getActivityPlaceLabel(prevExisting) || 'Via Inn Prime Akasaka') : 'Via Inn Prime Akasaka';
         dayObj.activities.push({
           id: `d${day}-custom-${Date.now()}`,
-          origin: 'Via Inn Prime Akasaka',
+          origin: autoOrigin,
+          autoChainRoute: true,
           isHighlight: false,
           liveStatusUrl: 'https://www.tokyometro.jp/lang_tcn/index.html',
           liveStatusLabel: '🚇 即時運行',
