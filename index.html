@@ -95,6 +95,18 @@
     .packing-card.drag-over-bottom {
       box-shadow: inset 0 -4px 0 0 #c53030;
     }
+    .tips-card.dragging {
+      opacity: 0.45;
+      transform: scale(0.99);
+      border-style: dashed !important;
+      border-color: #c53030 !important;
+    }
+    .tips-card.drag-over-top {
+      box-shadow: inset 0 4px 0 0 #c53030;
+    }
+    .tips-card.drag-over-bottom {
+      box-shadow: inset 0 -4px 0 0 #c53030;
+    }
   </style>
   <!-- Leaflet Interactive Map (Free, No API Key) -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -498,8 +510,44 @@
       <div class="bg-white rounded-2xl border border-amber-200/70 shadow-sm overflow-hidden">
         <div class="px-4 py-3 bg-creamDark border-b border-amber-200/70 flex items-center justify-between">
           <h3 class="text-sm font-bold text-navy">📋 必買交通卡、周遊券與門票清單（每人預算）</h3>
-          <span class="text-[11px] font-semibold text-winterRed">數量改動即時同步</span>
+          <span class="text-[11px] font-semibold text-winterRed">可新增／刪除／改數量（即時同步）</span>
         </div>
+        <form onsubmit="window.addTicketItem(event)" class="p-3 bg-cream/60 border-b border-amber-200/60 flex flex-col sm:flex-row sm:flex-wrap gap-2">
+          <input
+            id="new-ticket-name"
+            type="text"
+            placeholder="新增票券 / 門票名稱"
+            required
+            class="flex-1 min-w-[160px] text-xs sm:text-sm px-3 py-2 rounded-xl bg-white border border-amber-200 focus:outline-none focus:ring-2 focus:ring-warmGold"
+          />
+          <input
+            id="new-ticket-day"
+            type="text"
+            placeholder="適用日（如 Day 4）"
+            class="w-full sm:w-28 text-xs sm:text-sm px-3 py-2 rounded-xl bg-white border border-amber-200 focus:outline-none focus:ring-2 focus:ring-warmGold"
+          />
+          <input
+            id="new-ticket-unit"
+            type="number"
+            min="0"
+            step="1"
+            placeholder="單價 (JPY)"
+            required
+            class="w-full sm:w-28 text-xs sm:text-sm px-3 py-2 rounded-xl bg-white border border-amber-200 focus:outline-none focus:ring-2 focus:ring-warmGold"
+          />
+          <input
+            id="new-ticket-note"
+            type="text"
+            placeholder="備註（選填）"
+            class="w-full sm:w-36 text-xs sm:text-sm px-3 py-2 rounded-xl bg-white border border-amber-200 focus:outline-none focus:ring-2 focus:ring-warmGold"
+          />
+          <button
+            type="submit"
+            class="px-4 py-2 rounded-xl bg-navy text-white text-xs sm:text-sm font-bold hover:bg-slateNavy transition shrink-0"
+          >
+            ＋ 新增票券
+          </button>
+        </form>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-sm">
             <thead>
@@ -512,6 +560,7 @@
                 <th class="py-3 px-3 font-bold text-navy text-right whitespace-nowrap">小計 (JPY)</th>
                 <th class="py-3 px-3 font-bold text-navy text-right whitespace-nowrap">折合 (HKD)</th>
                 <th class="py-3 px-3 font-bold text-winterRed text-right whitespace-nowrap">人均 (HKD)</th>
+                <th class="py-3 px-2 font-bold text-slate-500 text-center whitespace-nowrap">刪除</th>
               </tr>
             </thead>
             <tbody id="budget-table-body" class="divide-y divide-amber-100"></tbody>
@@ -618,6 +667,36 @@
           >
             0 / 0
           </span>
+        </div>
+        <!-- Add New Tip Form -->
+        <form onsubmit="window.addTipItem(event)" class="flex flex-col sm:flex-row sm:flex-wrap gap-2 bg-cream/60 p-3 rounded-xl border border-amber-200/60">
+          <select
+            id="new-tip-category"
+            aria-label="貼士分類"
+            class="w-full sm:w-28 text-xs sm:text-sm font-bold text-navy px-2.5 py-2 rounded-xl bg-white border border-amber-200 focus:outline-none focus:ring-2 focus:ring-warmGold cursor-pointer"
+          >
+            <option value="預訂確認">預訂確認</option>
+            <option value="景點規定">景點規定</option>
+            <option value="交通提醒">交通提醒</option>
+            <option value="餐飲貼士">餐飲貼士</option>
+            <option value="其他">其他</option>
+          </select>
+          <input
+            id="new-tip-text"
+            type="text"
+            placeholder="新增預訂確認或行程貼士…"
+            required
+            class="flex-1 min-w-[180px] text-xs sm:text-sm px-3 py-2 rounded-xl bg-white border border-amber-200 focus:outline-none focus:ring-2 focus:ring-warmGold"
+          />
+          <button
+            type="submit"
+            class="px-4 py-2 rounded-xl bg-navy text-white text-xs sm:text-sm font-bold hover:bg-slateNavy transition shrink-0"
+          >
+            ＋ 新增貼士
+          </button>
+        </form>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 px-1">
+          <span>↕️ 可按住左邊「☰」拖曳或用「↑ ↓」自行排列貼士順序（即時雲端同步）</span>
         </div>
         <div id="tips-list-container" class="space-y-2.5"></div>
       </div>
@@ -1544,6 +1623,8 @@
       ticketPayers: {},
       customExpenses: [],
       packingItems: null,
+      tipsItems: null,
+      ticketsItems: null,
       sharedPin: '',
       itineraryDays: null,
     };
@@ -1577,6 +1658,8 @@
         if (parsed.ticketPayers) sharedState.ticketPayers = { ...sharedState.ticketPayers, ...parsed.ticketPayers };
         if (Array.isArray(parsed.customExpenses)) sharedState.customExpenses = parsed.customExpenses;
         if (Array.isArray(parsed.packingItems)) sharedState.packingItems = parsed.packingItems;
+        if (Array.isArray(parsed.tipsItems)) sharedState.tipsItems = parsed.tipsItems;
+        if (Array.isArray(parsed.ticketsItems)) sharedState.ticketsItems = parsed.ticketsItems;
         if (typeof parsed.sharedPin === 'string') sharedState.sharedPin = parsed.sharedPin;
         if (Array.isArray(parsed.itineraryDays) && parsed.itineraryDays.length > 0) {
           itineraryDays = parsed.itineraryDays;
@@ -1681,6 +1764,8 @@
               sharedState.ticketPayers = { ...sharedState.ticketPayers, ...(data.ticketPayers || {}) };
               sharedState.customExpenses = Array.isArray(data.customExpenses) ? data.customExpenses : [];
               if (Array.isArray(data.packingItems)) sharedState.packingItems = data.packingItems;
+              if (Array.isArray(data.tipsItems)) sharedState.tipsItems = data.tipsItems;
+              if (Array.isArray(data.ticketsItems)) sharedState.ticketsItems = data.ticketsItems;
               sharedState.sharedPin = typeof data.sharedPin === 'string' ? data.sharedPin : '';
               if (sharedState.sharedPin) {
                 localStorage.setItem(PIN_KEY, sharedState.sharedPin);
@@ -2297,7 +2382,7 @@
       let trackedTotalHkd = 0;
 
       // Sum ticket payers
-      TICKETS_DATA.forEach((t) => {
+      getTicketsItems().forEach((t) => {
         const payer = (sharedState.ticketPayers && sharedState.ticketPayers[t.id] || '').trim();
         if (!payer) return;
         const qty = sharedState.ticketQuantities[t.id] !== undefined ? sharedState.ticketQuantities[t.id] : t.qty;
@@ -2419,6 +2504,8 @@
             ticketPayers: data.ticketPayers || {},
             customExpenses: Array.isArray(data.customExpenses) ? data.customExpenses : [],
             packingItems: Array.isArray(data.packingItems) ? data.packingItems : null,
+            tipsItems: Array.isArray(data.tipsItems) ? data.tipsItems : null,
+            ticketsItems: Array.isArray(data.ticketsItems) ? data.ticketsItems : null,
             itineraryDays: data.itineraryDays,
           });
           renderItinerary();
@@ -3332,6 +3419,46 @@
       showToast('付款人已同步');
     };
 
+    function getTicketsItems() {
+      if (Array.isArray(sharedState.ticketsItems)) return sharedState.ticketsItems;
+      return JSON.parse(JSON.stringify(TICKETS_DATA));
+    }
+
+    window.addTicketItem = function (e) {
+      e.preventDefault();
+      const nameEl = document.getElementById('new-ticket-name');
+      const dayEl = document.getElementById('new-ticket-day');
+      const unitEl = document.getElementById('new-ticket-unit');
+      const noteEl = document.getElementById('new-ticket-note');
+      const name = nameEl.value.trim();
+      const day = dayEl.value.trim() || '全程';
+      const unit = Math.max(0, parseInt(unitEl.value, 10) || 0);
+      const note = noteEl.value.trim();
+      if (!name) return;
+      const items = getTicketsItems();
+      const newId = `t-${Date.now()}`;
+      items.push({ id: newId, name, day, unit, qty: 1, note });
+      const updatedQty = { ...sharedState.ticketQuantities, [newId]: 1 };
+      nameEl.value = '';
+      dayEl.value = '';
+      unitEl.value = '';
+      noteEl.value = '';
+      pushSharedState({ ticketsItems: items, ticketQuantities: updatedQty });
+      renderBudget();
+      showToast('已新增票券並同步');
+    };
+
+    window.removeTicketItem = function (id) {
+      const items = getTicketsItems().filter((t) => t.id !== id);
+      const updatedQty = { ...sharedState.ticketQuantities };
+      delete updatedQty[id];
+      const updatedPayers = { ...sharedState.ticketPayers };
+      delete updatedPayers[id];
+      pushSharedState({ ticketsItems: items, ticketQuantities: updatedQty, ticketPayers: updatedPayers });
+      renderBudget();
+      showToast('已刪除票券並同步');
+    };
+
     window.updateTicketQty = function (id, delta) {
       const next = Math.max(0, (sharedState.ticketQuantities[id] ?? 0) + delta);
       const updated = { ...sharedState.ticketQuantities, [id]: next };
@@ -3381,7 +3508,7 @@
       const people = Math.max(1, sharedState.splitPeople || 2);
       let ticketsJpy = 0;
 
-      document.getElementById('budget-table-body').innerHTML = TICKETS_DATA.map((t) => {
+      document.getElementById('budget-table-body').innerHTML = getTicketsItems().map((t) => {
         const qty = sharedState.ticketQuantities[t.id] !== undefined ? sharedState.ticketQuantities[t.id] : t.qty;
         const payer = (sharedState.ticketPayers && sharedState.ticketPayers[t.id]) ? sharedState.ticketPayers[t.id] : '';
         const subJpy = t.unit * qty;
@@ -3415,6 +3542,9 @@
             <td class="py-3 px-3 text-right font-bold text-navy whitespace-nowrap">¥${subJpy.toLocaleString()}</td>
             <td class="py-3 px-3 text-right font-bold text-navy whitespace-nowrap">HK$${subHkd.toLocaleString()}</td>
             <td class="py-3 px-3 text-right font-bold text-winterRed whitespace-nowrap">HK$${perPersonHkd.toLocaleString()}</td>
+            <td class="py-3 px-2 text-center whitespace-nowrap">
+              <button onclick="window.removeTicketItem('${t.id}')" title="刪除票券" class="text-xs text-slate-400 hover:text-winterRed font-bold px-1.5 py-1 rounded">✕</button>
+            </td>
           </tr>
         `;
       }).join('');
@@ -3725,6 +3855,164 @@
       packTouchState = { id: null, targetId: null, position: 'before' };
     };
 
+    // ==================== TIPS CRUD & SORTING ====================
+    function getTipsItems() {
+      if (Array.isArray(sharedState.tipsItems)) return sharedState.tipsItems;
+      return JSON.parse(JSON.stringify(TIPS_ITEMS));
+    }
+
+    window.addTipItem = function (e) {
+      e.preventDefault();
+      const catEl = document.getElementById('new-tip-category');
+      const textEl = document.getElementById('new-tip-text');
+      const category = catEl ? catEl.value : '預訂確認';
+      const text = textEl.value.trim();
+      if (!text) return;
+      const items = getTipsItems();
+      items.push({ id: `tip-${Date.now()}`, category, text });
+      textEl.value = '';
+      pushSharedState({ tipsItems: items });
+      renderPacking();
+      showToast('已新增貼士並同步');
+    };
+
+    window.updateTipItemText = function (id, newText) {
+      const items = getTipsItems();
+      const target = items.find((i) => i.id === id);
+      if (!target) return;
+      const trimmed = (newText || '').trim();
+      if (target.text === trimmed) return;
+      target.text = trimmed;
+      pushSharedState({ tipsItems: items });
+      renderPacking();
+      showToast('貼士已更新並同步');
+    };
+
+    window.removeTipItem = function (id) {
+      const items = getTipsItems().filter((i) => i.id !== id);
+      const updatedChecked = { ...sharedState.checkedPacking };
+      delete updatedChecked[id];
+      pushSharedState({ tipsItems: items, checkedPacking: updatedChecked });
+      renderPacking();
+      showToast('已刪除貼士並同步');
+    };
+
+    window.moveTipItem = function (id, direction) {
+      const items = getTipsItems();
+      const idx = items.findIndex((i) => i.id === id);
+      const targetIdx = idx + direction;
+      if (idx === -1 || targetIdx < 0 || targetIdx >= items.length) return;
+      const temp = items[idx];
+      items[idx] = items[targetIdx];
+      items[targetIdx] = temp;
+      pushSharedState({ tipsItems: items });
+      renderPacking();
+      showToast('已調整貼士順序並同步');
+    };
+
+    let tipDragId = null;
+    let tipTouchState = { id: null, targetId: null, position: 'before' };
+
+    function clearTipDragIndicators() {
+      document.querySelectorAll('.tips-card').forEach((el) => {
+        el.classList.remove('dragging', 'drag-over-top', 'drag-over-bottom');
+      });
+    }
+
+    function reorderTipItems(draggedId, targetId, insertAfter) {
+      if (!draggedId || !targetId || draggedId === targetId) return;
+      const items = getTipsItems();
+      const fromIdx = items.findIndex((i) => i.id === draggedId);
+      if (fromIdx === -1) return;
+      const [moved] = items.splice(fromIdx, 1);
+      let toIdx = items.findIndex((i) => i.id === targetId);
+      if (toIdx === -1) return;
+      if (insertAfter) toIdx += 1;
+      items.splice(toIdx, 0, moved);
+      pushSharedState({ tipsItems: items });
+      renderPacking();
+      showToast('已重新排列貼士並同步');
+    }
+
+    window.handleTipDragStart = function (e, id) {
+      tipDragId = id;
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', id);
+      setTimeout(() => { e.currentTarget?.classList.add('dragging'); }, 0);
+    };
+
+    window.handleTipDragOver = function (e) {
+      if (!tipDragId) return;
+      const card = e.currentTarget;
+      const targetId = card.dataset.tipId;
+      if (!targetId || targetId === tipDragId) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      const rect = card.getBoundingClientRect();
+      const isAfter = e.clientY > rect.top + rect.height / 2;
+      card.classList.toggle('drag-over-bottom', isAfter);
+      card.classList.toggle('drag-over-top', !isAfter);
+    };
+
+    window.handleTipDragLeave = function (e) {
+      e.currentTarget.classList.remove('drag-over-top', 'drag-over-bottom');
+    };
+
+    window.handleTipDrop = function (e, targetId) {
+      e.preventDefault();
+      const card = e.currentTarget;
+      const rect = card.getBoundingClientRect();
+      const insertAfter = e.clientY > rect.top + rect.height / 2;
+      if (tipDragId && tipDragId !== targetId) {
+        reorderTipItems(tipDragId, targetId, insertAfter);
+      }
+      clearTipDragIndicators();
+      tipDragId = null;
+    };
+
+    window.handleTipDragEnd = function () {
+      clearTipDragIndicators();
+      tipDragId = null;
+    };
+
+    window.handleTipTouchStart = function (e, id) {
+      tipTouchState = { id, targetId: null, position: 'before' };
+      const card = e.currentTarget.closest('.tips-card');
+      if (card) card.classList.add('dragging');
+    };
+
+    window.handleTipTouchMove = function (e) {
+      if (!tipTouchState.id) return;
+      e.preventDefault();
+      const touch = e.touches[0];
+      if (!touch) return;
+      document.querySelectorAll('.tips-card').forEach((el) => {
+        el.classList.remove('drag-over-top', 'drag-over-bottom');
+      });
+      const elUnder = document.elementFromPoint(touch.clientX, touch.clientY);
+      const targetCard = elUnder?.closest?.('.tips-card');
+      if (!targetCard) return;
+      const targetId = targetCard.dataset.tipId;
+      if (!targetId || targetId === tipTouchState.id) {
+        tipTouchState.targetId = null;
+        return;
+      }
+      const rect = targetCard.getBoundingClientRect();
+      const isAfter = touch.clientY > rect.top + rect.height / 2;
+      tipTouchState.targetId = targetId;
+      tipTouchState.position = isAfter ? 'after' : 'before';
+      targetCard.classList.toggle('drag-over-bottom', isAfter);
+      targetCard.classList.toggle('drag-over-top', !isAfter);
+    };
+
+    window.handleTipTouchEnd = function () {
+      if (tipTouchState.id && tipTouchState.targetId) {
+        reorderTipItems(tipTouchState.id, tipTouchState.targetId, tipTouchState.position === 'after');
+      }
+      clearTipDragIndicators();
+      tipTouchState = { id: null, targetId: null, position: 'before' };
+    };
+
     window.jumpToPackingItem = function (id) {
       const el = document.querySelector(`.packing-card[data-pack-id="${id}"]`);
       if (!el) return;
@@ -3944,37 +4232,102 @@
       const gearProg = document.getElementById('packing-progress');
       if (gearProg) gearProg.textContent = `${gearAllDone} / ${gearItems.length}`;
 
-      // Render Tips & Booking Confirmations section
+      // Render Tips & Booking Confirmations section (editable & sortable)
+      const tipItems = getTipsItems();
       let tipsDone = 0;
       const tipsContainer = document.getElementById('tips-list-container');
       if (tipsContainer) {
-        tipsContainer.innerHTML = TIPS_ITEMS.map((item) => {
-          const isDone = !!sharedState.checkedPacking[item.id];
-          if (isDone) tipsDone++;
-          return `
-            <label class="flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition ${
-              isDone ? 'bg-creamDark border-amber-200 opacity-70' : 'bg-cream/40 border-amber-200/70 hover:bg-creamDark/60'
-            }">
-              <input
-                type="checkbox"
-                ${isDone ? 'checked' : ''}
-                onchange="window.togglePacking('${item.id}')"
-                class="mt-0.5 h-5 w-5 rounded border-amber-300 text-winterRed focus:ring-winterRed shrink-0"
-              />
-              <div class="flex-1 min-w-0">
-                <span class="inline-block text-[11px] font-bold text-amber-900 bg-warmGoldSoft border border-warmGold/40 px-2 py-0.5 rounded-full mb-1">
-                  ${item.category}
-                </span>
-                <p class="text-sm text-navy leading-snug ${isDone ? 'line-through text-slate-500' : ''}">
-                  ${item.text}
-                </p>
+        if (tipItems.length === 0) {
+          tipsContainer.innerHTML = `<div class="py-4 text-xs text-slate-400 text-center">暫無貼士項目，可在上方表單新增。</div>`;
+        } else {
+          tipsContainer.innerHTML = tipItems.map((item, idx) => {
+            const isFirst = idx === 0;
+            const isLast = idx === tipItems.length - 1;
+            const isDone = !!sharedState.checkedPacking[item.id];
+            if (isDone) tipsDone++;
+            const safeTipText = (item.text || '').replace(/"/g, '&quot;');
+            return `
+              <div
+                data-tip-id="${item.id}"
+                draggable="true"
+                ondragstart="window.handleTipDragStart(event, '${item.id}')"
+                ondragover="window.handleTipDragOver(event)"
+                ondragleave="window.handleTipDragLeave(event)"
+                ondrop="window.handleTipDrop(event, '${item.id}')"
+                ondragend="window.handleTipDragEnd(event)"
+                class="tips-card flex items-start gap-2.5 p-3.5 rounded-xl border transition ${
+                  isDone ? 'bg-creamDark border-amber-200 opacity-75' : 'bg-cream/40 border-amber-200/70 hover:bg-creamDark/60'
+                }"
+              >
+                <div class="flex flex-col items-center gap-1 shrink-0 pt-0.5">
+                  <button
+                    type="button"
+                    title="按住拖曳排序"
+                    aria-label="拖曳排序"
+                    ontouchstart="window.handleTipTouchStart(event, '${item.id}')"
+                    ontouchmove="window.handleTipTouchMove(event)"
+                    ontouchend="window.handleTipTouchEnd(event)"
+                    class="drag-handle px-1.5 py-0.5 rounded text-slate-400 hover:text-navy hover:bg-creamDark text-sm leading-none"
+                  >
+                    ☰
+                  </button>
+                  <button
+                    type="button"
+                    onclick="window.moveTipItem('${item.id}', -1)"
+                    ${isFirst ? 'disabled' : ''}
+                    title="上移"
+                    class="w-6 h-5 rounded text-[10px] font-bold border border-amber-200 bg-white text-navy hover:bg-creamDark disabled:opacity-30 disabled:cursor-not-allowed leading-none"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    onclick="window.moveTipItem('${item.id}', 1)"
+                    ${isLast ? 'disabled' : ''}
+                    title="下移"
+                    class="w-6 h-5 rounded text-[10px] font-bold border border-amber-200 bg-white text-navy hover:bg-creamDark disabled:opacity-30 disabled:cursor-not-allowed leading-none"
+                  >
+                    ↓
+                  </button>
+                </div>
+                <input
+                  type="checkbox"
+                  ${isDone ? 'checked' : ''}
+                  onchange="window.togglePacking('${item.id}')"
+                  class="mt-1 h-5 w-5 rounded border-amber-300 text-winterRed focus:ring-winterRed shrink-0 cursor-pointer"
+                />
+                <div class="flex-1 min-w-0 space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="inline-block text-[11px] font-bold text-amber-900 bg-warmGoldSoft border border-warmGold/40 px-2 py-0.5 rounded-full">
+                      ${item.category || '貼士'}
+                    </span>
+                    <button
+                      type="button"
+                      onclick="window.removeTipItem('${item.id}')"
+                      title="刪除貼士"
+                      class="text-xs text-slate-400 hover:text-winterRed font-bold px-1.5 py-0.5 rounded"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    value="${safeTipText}"
+                    aria-label="修改貼士內容"
+                    onchange="window.updateTipItemText('${item.id}', this.value)"
+                    onkeydown="if(event.key==='Enter'){this.blur();}"
+                    class="w-full text-sm text-navy bg-transparent border border-transparent hover:border-amber-200 focus:bg-white focus:border-warmGold rounded-lg px-1.5 py-0.5 -mx-1.5 focus:outline-none transition ${
+                      isDone ? 'line-through text-slate-500' : ''
+                    }"
+                  />
+                </div>
               </div>
-            </label>
-          `;
-        }).join('');
+            `;
+          }).join('');
+        }
       }
       const tipsProg = document.getElementById('tips-progress');
-      if (tipsProg) tipsProg.textContent = `${tipsDone} / ${TIPS_ITEMS.length}`;
+      if (tipsProg) tipsProg.textContent = `${tipsDone} / ${tipItems.length}`;
     }
 
     // ==================== INIT ====================
