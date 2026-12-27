@@ -2142,6 +2142,13 @@
       'shibuya yokocho': [35.6620, 139.7016],
       'tsukiji outer market': [35.6655, 139.7707],
       'bic camera akasaka-mitsuke': [35.6768, 139.7376],
+      'nagano market': [35.6615, 139.7010],
+      'shibuya': [35.6595, 139.7004],
+      'ginza': [35.6717, 139.7649],
+      'ikebukuro': [35.7295, 139.7109],
+      'harajuku': [35.6702, 139.7026],
+      'roppongi': [35.6628, 139.7314],
+      'odaiba': [35.6291, 139.7752],
     };
 
     function getCoordForText(text) {
@@ -2156,6 +2163,8 @@
     let routeMap = null;
     let routeLayerGroup = null;
     let lastRoutePoints = [];
+    let routeMarkersByKey = {};
+    const geocodeCache = {};
 
     function initRouteMap() {
       const el = document.getElementById('route-map');
@@ -2173,17 +2182,63 @@
     window.fitRouteMapBounds = function () {
       if (!routeMap || lastRoutePoints.length === 0) return;
       if (lastRoutePoints.length === 1) {
-        routeMap.setView(lastRoutePoints[0], 14);
+        routeMap.setView(lastRoutePoints[0], 15);
       } else {
         routeMap.fitBounds(L.latLngBounds(lastRoutePoints), { padding: [30, 30] });
       }
     };
 
-    function renderRouteMap() {
+    window.focusMapPin = function (key, lat, lng) {
+      initRouteMap();
+      if (!routeMap) return;
+      const target = routeMarkersByKey[key];
+      if (target) {
+        routeMap.setView(target.coord, 16, { animate: true });
+        if (target.marker) target.marker.openPopup();
+      } else if (typeof lat === 'number' && typeof lng === 'number' && !isNaN(lat) && !isNaN(lng)) {
+        routeMap.setView([lat, lng], 16, { animate: true });
+      }
+    };
+
+    async function resolveActivityCoord(act) {
+      const direct =
+        getCoordForText(act.mapsQuery) ||
+        getCoordForText(act.destination) ||
+        getCoordForText(act.title) ||
+        getCoordForText(act.origin);
+      if (direct) return direct;
+
+      const query = (act.mapsQuery || act.destination || act.title || '').trim();
+      if (!query) return null;
+      if (geocodeCache[query]) return geocodeCache[query];
+
+      try {
+        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query + ' Tokyo Japan')}`;
+        const res = await fetch(url, { headers: { 'Accept-Language': 'ja,zh-TW,en' } });
+        if (!res.ok) return null;
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          const coord = [parseFloat(data[0].lat), parseFloat(data[0].lon)];
+          if (!isNaN(coord[0]) && !isNaN(coord[1])) {
+            geocodeCache[query] = coord;
+            return coord;
+          }
+        }
+      } catch (e) {
+        // Ignore geocoding errors
+      }
+      return null;
+    }
+
+    let routeRenderToken = 0;
+
+    async function renderRouteMap() {
       initRouteMap();
       if (!routeMap || !routeLayerGroup) return;
+      const token = ++routeRenderToken;
       routeLayerGroup.clearLayers();
       lastRoutePoints = [];
+      routeMarkersByKey = {};
 
       const daysToShow = selectedDay === 'all' ? itineraryDays : itineraryDays.filter((d) => d.day === selectedDay);
       const mapTitle = document.getElementById('map-panel-title');
@@ -2192,28 +2247,53 @@
         mapTitle.textContent = selectedDay === 'all' ? '🗺️ 7 日路線總地圖' : `🗺️ Day ${selectedDay} 路線地圖`;
       }
 
-      const legendItems = [];
       const dayColors = ['#C53030', '#1E3A5F', '#B7791F', '#047857', '#6D28D9', '#BE185D', '#0369A1'];
+      const dayEntries = [];
 
-      daysToShow.forEach((dayObj) => {
-        const pts = [];
+      for (const dayObj of daysToShow) {
         const color = dayColors[(dayObj.day - 1) % dayColors.length];
-        dayObj.activities.forEach((act, idx) => {
-          const coord = getCoordForText(act.mapsQuery) || getCoordForText(act.destination) || getCoordForText(act.title) || getCoordForText(act.origin);
-          if (!coord) return;
-          pts.push(coord);
-          lastRoutePoints.push(coord);
+        const items = [];
+        for (let idx = 0; idx < dayObj.activities.length; idx++) {
+          const act = dayObj.activities[idx];
+          const coord = await resolveActivityCoord(act);
+          if (token !== routeRenderToken) return;
+          items.push({ act, idx, coord });
+        }
+        dayEntries.push({ dayObj, color, items });
+      }
 
-          const icon = L.divIcon({
-            className: 'custom-map-pin',
-            html: `<div style="background:${color};color:#fff;width:24px;height:24px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);">${idx + 1}</div>`,
-            iconSize: [24, 24],
-            iconAnchor: [12, 12],
-          });
+      const legendItems = [];
+      dayEntries.forEach(({ dayObj, color, items }) => {
+        const pts = [];
+        items.forEach(({ act, idx, coord }) => {
+          const key = `${dayObj.day}-${act.id}`;
+          const safeTitle = (act.title || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          const shortTitle = safeTitle.length > 14 ? safeTitle.slice(0, 14) + '…' : safeTitle;
 
-          const marker = L.marker(coord, { icon }).addTo(routeLayerGroup);
-          marker.bindPopup(`<div style="font-size:12px;line-height:1.4;"><strong>Day ${dayObj.day} ・ ${idx + 1}</strong><br/><span style="color:#C53030;font-weight:700;">${act.time}</span><br/>${act.title}</div>`);
-          legendItems.push(`<span class="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded-full border border-amber-200"><b style="color:${color}">●</b> ${idx + 1}. ${act.title.slice(0, 12)}${act.title.length > 12 ? '…' : ''}</span>`);
+          if (coord) {
+            pts.push(coord);
+            lastRoutePoints.push(coord);
+
+            const icon = L.divIcon({
+              className: 'custom-map-pin',
+              html: `<div style="background:${color};color:#fff;width:24px;height:24px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);">${idx + 1}</div>`,
+              iconSize: [24, 24],
+              iconAnchor: [12, 12],
+            });
+
+            const marker = L.marker(coord, { icon }).addTo(routeLayerGroup);
+            marker.bindPopup(`<div style="font-size:12px;line-height:1.4;"><strong>Day ${dayObj.day} ・ ${idx + 1}</strong><br/><span style="color:#C53030;font-weight:700;">${act.time}</span><br/>${safeTitle}</div>`);
+            routeMarkersByKey[key] = { coord, marker };
+
+            legendItems.push(
+              `<button type="button" onclick="window.focusMapPin('${key}', ${coord[0]}, ${coord[1]})" class="inline-flex items-center gap-1 bg-white hover:bg-warmGoldSoft px-2 py-0.5 rounded-full border border-amber-200 hover:border-warmGold cursor-pointer transition"><b style="color:${color}">●</b> ${idx + 1}. ${shortTitle}</button>`
+            );
+          } else {
+            const fallback = [35.6762, 139.7503];
+            legendItems.push(
+              `<button type="button" onclick="window.focusMapPin('${key}', ${fallback[0]}, ${fallback[1]})" title="未能精準定位，點擊查看東京中心" class="inline-flex items-center gap-1 bg-creamDark/70 text-slate-500 px-2 py-0.5 rounded-full border border-amber-200/60 cursor-pointer transition"><b style="color:${color}">○</b> ${idx + 1}. ${shortTitle}</button>`
+            );
+          }
         });
 
         if (pts.length >= 2) {
