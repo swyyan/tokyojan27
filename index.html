@@ -2083,7 +2083,7 @@
       showToast(`已切換為 ${TRAVEL_MODE_LABELS[newMode] || newMode}，計算路線中…`);
 
       const prevPlace = actIdx > 0 ? getActivityPlaceLabel(dayObj.activities[actIdx - 1]) : '';
-      const originLabel = (act.manualOrigin && act.origin) ? act.origin : (prevPlace || act.origin || 'Via Inn Prime Akasaka');
+      const originLabel = (act.manualOrigin && act.origin) ? act.origin : (prevPlace || 'Via Inn Prime Akasaka');
       const destLabel = getActivityPlaceLabel(act);
 
       const origCoord = await resolveTextCoord(originLabel);
@@ -2891,7 +2891,8 @@
               const nextPlace = nextAct ? getActivityPlaceLabel(nextAct) : '';
               const isCustomOrAutoChain = !!act.autoChainRoute || String(act.id || '').includes('-custom-');
 
-              let navOrigin = act.origin || 'Via Inn Prime Akasaka';
+              const autoPrevOrigin = prevPlace || 'Via Inn Prime Akasaka';
+              let navOrigin = (act.manualOrigin && act.origin) ? act.origin : autoPrevOrigin;
               let navDest = mapsQuery;
               let navWaypoints = [];
               let navLabel = '🗺️ 交通導航';
@@ -3269,7 +3270,7 @@
       document.getElementById('edit-payment').value = act.payment || '';
       document.getElementById('edit-fare').value = act.fare ?? 0;
       document.getElementById('edit-note').value = act.note || '';
-      document.getElementById('edit-origin').value = act.origin || '';
+      document.getElementById('edit-origin').value = act.manualOrigin ? (act.origin || '') : '';
       document.getElementById('edit-maps-query').value = act.mapsQuery || act.destination || '';
       document.getElementById('edit-booking-url').value = act.bookingUrl || '';
       document.getElementById('edit-move-day').value = String(day);
@@ -3341,8 +3342,9 @@
           const updatedAct = {
             ...dayObj.activities[idx],
             ...payload,
-            origin: payload.origin || dayObj.activities[idx].origin || 'Via Inn Prime Akasaka',
+            origin: payload.origin || '',
             manualOrigin: !!payload.origin,
+            autoChainRoute: !payload.origin,
           };
           if (targetDay !== day) {
             const destDayObj = updatedDays.find((d) => d.day === targetDay);
