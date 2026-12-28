@@ -2527,7 +2527,12 @@
             const currRange = parseTimeRange(act.time);
             if (prevRange && currRange) {
               const gap = formatGap(currRange.start - prevRange.end);
-              gapHtml = `<div class="my-1.5 text-center"><span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full border ${gap.cls}">${gap.label}</span></div>`;
+              const modeLabel = act.travelMode ? (TRAVEL_MODE_LABELS[act.travelMode] || '') : '';
+              const estText = act.estimatedDuration ? `${modeLabel ? modeLabel + ' ' : ''}${escapeHtml(act.estimatedDuration)}` : '';
+              gapHtml = `<div class="my-1.5 text-center space-y-0.5">
+                ${estText ? `<div><span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-creamDark text-navy border border-amber-300">${estText}</span></div>` : ''}
+                <div><span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full border ${gap.cls}">${gap.label}</span></div>
+              </div>`;
             }
           }
           const isDone = !!sharedState.checkedActivities[act.id];
@@ -3037,7 +3042,71 @@
                 .map((d) => `<option value="${d.day}">Day ${d.day}</option>`)
                 .join('');
 
+              // Build dedicated transit connector strip BETWEEN previous activity and current activity
+              let transitConnectorHtml = '';
+              if (idx > 0) {
+                const memEst = activityEstimateMap[act.id];
+                const est = (memEst && memEst.mode === travelMode)
+                  ? memEst
+                  : (travelMode && act.estimatedDuration
+                      ? { mode: travelMode, loading: false, error: false, duration: act.estimatedDuration, distance: act.estimatedDistance || '' }
+                      : null);
+                const prevTimeRange = parseTimeRange(prevAct?.time);
+                const currTimeRange = parseTimeRange(act.time);
+                const gapMins = (prevTimeRange && currTimeRange) ? (currTimeRange.start - prevTimeRange.end) : null;
+
+                let statusBadge = '';
+                if (est && est.loading) {
+                  statusBadge = `<span class="text-[11px] font-bold text-slate-600">計算中…</span>`;
+                } else if (est && est.error) {
+                  statusBadge = `<span class="text-[11px] font-bold text-winterRed">⚠️ ${escapeHtml(est.duration)}</span>`;
+                } else if (est) {
+                  statusBadge = `<span class="text-[11px] font-bold text-emerald-800">${TRAVEL_MODE_LABELS[travelMode] || '🚇 交通'} ${escapeHtml(est.duration)}${est.distance ? `（${escapeHtml(est.distance)}）` : ''}</span>`;
+                } else if (gapMins !== null) {
+                  const gap = formatGap(gapMins);
+                  statusBadge = `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full border ${gap.cls}">${gap.label}</span>`;
+                } else {
+                  statusBadge = `<span class="text-[11px] text-slate-400 font-medium">未估算交通時間</span>`;
+                }
+
+                const gapNote = (est && !est.loading && !est.error && gapMins !== null)
+                  ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${formatGap(gapMins).cls}">空檔 ${gapMins >= 0 ? `${gapMins} 分` : `重疊 ${Math.abs(gapMins)} 分`}</span>`
+                  : '';
+
+                transitConnectorHtml = `
+                  <div class="relative flex items-center justify-center py-0.5">
+                    <div class="absolute inset-x-6 top-1/2 border-t border-dashed border-amber-300/90"></div>
+                    <div class="relative z-10 flex flex-wrap items-center justify-center gap-1.5 bg-creamDark border border-amber-300/80 rounded-full px-3 py-1 shadow-xs max-w-full">
+                      <span class="text-[10px] font-bold text-navy shrink-0">↓ 前往下一站</span>
+                      <select
+                        aria-label="選擇此段交通工具"
+                        onchange="window.changeActivityTravelMode(${dayObj.day}, '${act.id}', this.value)"
+                        class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white border border-amber-300 text-navy hover:border-warmGold focus:outline-none cursor-pointer"
+                      >
+                        <option value="" ${!travelMode ? 'selected' : ''}>選擇交通</option>
+                        <option value="transit" ${travelMode === 'transit' ? 'selected' : ''}>🚇 鐵路</option>
+                        <option value="bus" ${travelMode === 'bus' ? 'selected' : ''}>🚌 巴士</option>
+                        <option value="driving" ${travelMode === 'driving' ? 'selected' : ''}>🚕 的士</option>
+                        <option value="walking" ${travelMode === 'walking' ? 'selected' : ''}>🚶 步行</option>
+                      </select>
+                      ${statusBadge}
+                      ${gapNote}
+                      <a
+                        href="${dirUrl}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="${escapeHtml(navOrigin)} ➔ ${escapeHtml(navDest)}"
+                        class="text-[10px] font-bold text-winterRed hover:underline shrink-0"
+                      >
+                        路線 ↗
+                      </a>
+                    </div>
+                  </div>
+                `;
+              }
+
               return `
+                ${transitConnectorHtml}
                 <article
                   data-day="${dayObj.day}"
                   data-activity-id="${act.id}"
@@ -3319,7 +3388,7 @@
                 </div>
               </div>
 
-              <div class="space-y-3">${cardsHtml}</div>
+              <div class="space-y-2">${cardsHtml}</div>
 
               <button
                 type="button"
