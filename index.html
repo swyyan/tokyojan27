@@ -2143,6 +2143,8 @@
 
       if (!newMode) {
         act.travelMode = '';
+        act.estimatedDistance = '';
+        act.estimatedDuration = '';
         delete activityEstimateMap[id];
         pushSharedState({ itineraryDays: updatedDays });
         renderItinerary();
@@ -2192,12 +2194,17 @@
         }
         const distKmNum = data ? data.distance / 1000 : haversineKm(origCoord, destCoord) * 1.25;
         const mins = estimateTravelMinutes(newMode, distKmNum, data ? data.duration : null);
+        const estDistStr = `${distKmNum.toFixed(1)} km`;
+        const estDurStr = formatDurationMins(mins);
         activityEstimateMap[id] = {
           mode: newMode,
           loading: false,
-          distance: `${distKmNum.toFixed(1)} km`,
-          duration: formatDurationMins(mins),
+          distance: estDistStr,
+          duration: estDurStr,
         };
+        act.estimatedDistance = estDistStr;
+        act.estimatedDuration = estDurStr;
+        pushSharedState({ itineraryDays: updatedDays });
         renderItinerary();
       } catch (e) {
         console.warn('Route estimate failed:', e);
@@ -2279,7 +2286,12 @@
       'shibuya yokocho': [35.6620, 139.7016],
       'tsukiji outer market': [35.6655, 139.7707],
       'bic camera akasaka-mitsuke': [35.6768, 139.7376],
+      'nagano market ginza': [35.6717, 139.7649],
       'nagano market': [35.6615, 139.7010],
+      '羽田機場第 3 航廈': [35.5449, 139.7686],
+      '舊輕井澤銀座通': [36.3568, 138.6365],
+      '389-0102': [36.3396, 138.6335],
+      'すし処 二ノ宮': [35.6896, 139.7006],
       'shibuya': [35.6595, 139.7004],
       'ginza': [35.6717, 139.7649],
       'ikebukuro': [35.7295, 139.7109],
@@ -3100,8 +3112,13 @@
                       }
                       ${
                         (() => {
-                          const est = activityEstimateMap[act.id];
-                          if (!est || est.mode !== travelMode) return '';
+                          const memEst = activityEstimateMap[act.id];
+                          const est = (memEst && memEst.mode === travelMode)
+                            ? memEst
+                            : (travelMode && act.estimatedDuration
+                                ? { mode: travelMode, loading: false, error: false, duration: act.estimatedDuration, distance: act.estimatedDistance || '' }
+                                : null);
+                          if (!est) return '';
                           if (est.loading) {
                             return `<p class="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 bg-creamDark border border-amber-200 px-2 py-0.5 rounded-full mt-1">計算中…</p>`;
                           }
