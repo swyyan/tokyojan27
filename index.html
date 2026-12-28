@@ -2086,7 +2086,7 @@
       if (!query) return null;
       if (geocodeCache[query]) return geocodeCache[query];
       try {
-        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=jp&q=${encodeURIComponent(query)}`;
+        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`;
         const res = await fetch(url, { headers: { 'Accept-Language': 'ja,zh-TW,en' } });
         if (!res.ok) return null;
         const data = await res.json();
@@ -2367,7 +2367,7 @@
       if (geocodeCache[query]) return geocodeCache[query];
 
       try {
-        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=jp&q=${encodeURIComponent(query)}`;
+        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`;
         const res = await fetch(url, { headers: { 'Accept-Language': 'ja,zh-TW,en' } });
         if (!res.ok) return null;
         const data = await res.json();
@@ -3220,17 +3220,6 @@
 
                       <div class="flex flex-wrap items-center justify-between gap-2 mt-3 pt-2.5 border-t border-amber-100">
                         <div class="flex flex-wrap gap-2">
-                          <select
-                            aria-label="選擇交通工具"
-                            onchange="window.changeActivityTravelMode(${dayObj.day}, '${act.id}', this.value)"
-                            class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-creamDark border border-amber-300 text-navy hover:border-warmGold focus:outline-none focus:ring-1 focus:ring-warmGold cursor-pointer"
-                          >
-                            <option value="" ${!travelMode ? 'selected' : ''}>— 不估算 —</option>
-                            <option value="transit" ${travelMode === 'transit' ? 'selected' : ''}>🚇 鐵路/地鐵</option>
-                            <option value="bus" ${travelMode === 'bus' ? 'selected' : ''}>🚌 巴士</option>
-                            <option value="driving" ${travelMode === 'driving' ? 'selected' : ''}>🚕 的士/駕車</option>
-                            <option value="walking" ${travelMode === 'walking' ? 'selected' : ''}>🚶 步行</option>
-                          </select>
                           <a
                             href="${dirUrl}"
                             target="_blank"
