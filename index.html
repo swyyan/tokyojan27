@@ -3209,26 +3209,6 @@
                           ? `<p class="text-xs font-semibold text-winterRed mt-1">🔀 ${escapeHtml(act.routeLabel)}</p>`
                           : ''
                       }
-                      ${
-                        (() => {
-                          const memEst = activityEstimateMap[act.id];
-                          const est = (memEst && memEst.mode === travelMode)
-                            ? memEst
-                            : (travelMode && act.estimatedDuration
-                                ? { mode: travelMode, loading: false, error: false, duration: act.estimatedDuration, distance: act.estimatedDistance || '' }
-                                : null);
-                          if (!est) return '';
-                          if (est.loading) {
-                            return `<p class="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 bg-creamDark border border-amber-200 px-2 py-0.5 rounded-full mt-1">計算中…</p>`;
-                          }
-                          if (est.error) {
-                            return `<p class="inline-flex items-center gap-1 text-[11px] font-bold text-winterRed bg-winterRedSoft border border-winterRed/30 px-2 py-0.5 rounded-full mt-1">⚠️ ${escapeHtml(est.duration)}</p>`;
-                          }
-                          return `<p class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full mt-1">
-                            ${TRAVEL_MODE_LABELS[travelMode] || ''} 估算：${escapeHtml(est.duration)}${est.distance ? `（約 ${escapeHtml(est.distance)}）` : ''}
-                          </p>`;
-                        })()
-                      }
 
                       ${
                         act.transit
