@@ -1792,19 +1792,37 @@
                 window.openPinLockModal(false);
               }
 
+              // Skip full re-render on local pending writes to prevent input cursor jumping
+              const isLocalEcho = snapshot.metadata && snapshot.metadata.hasPendingWrites;
+              const activeEl = document.activeElement;
+              const isTyping = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT');
+
               // Keep exchange rate input synced without jumping cursor if not focused
               const rateInput = document.getElementById('exchange-rate');
-              if (rateInput && document.activeElement !== rateInput) {
+              if (rateInput && activeEl !== rateInput) {
                 rateInput.value = sharedState.exchangeRate;
               }
               const peopleInput = document.getElementById('split-people');
-              if (peopleInput && document.activeElement !== peopleInput) {
+              if (peopleInput && activeEl !== peopleInput) {
                 peopleInput.value = sharedState.splitPeople;
               }
-              renderItinerary();
-              renderOverview();
-              renderBudget();
-              renderPacking();
+              if (!isLocalEcho) {
+                if (!isTyping) {
+                  renderItinerary();
+                  renderOverview();
+                  renderBudget();
+                  renderPacking();
+                } else {
+                  const panelItin = document.getElementById('panel-itinerary');
+                  const panelOver = document.getElementById('panel-overview');
+                  const panelBudg = document.getElementById('panel-budget');
+                  const panelPack = document.getElementById('panel-packing');
+                  if (panelItin && !panelItin.contains(activeEl)) renderItinerary();
+                  if (panelOver && !panelOver.contains(activeEl)) renderOverview();
+                  if (panelBudg && !panelBudg.contains(activeEl)) renderBudget();
+                  if (panelPack && !panelPack.contains(activeEl)) renderPacking();
+                }
+              }
               isRemoteUpdating = false;
             }
             setSyncBadge('live', '雲端即時同步中');
@@ -1995,6 +2013,17 @@
       );
     };
 
+    // ==================== SAFE HTML ESCAPING ====================
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     // ==================== URL HELPERS ====================
     function getActivityPlaceLabel(act) {
       if (!act) return '';
@@ -2057,7 +2086,7 @@
       if (!query) return null;
       if (geocodeCache[query]) return geocodeCache[query];
       try {
-        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=jp&q=${encodeURIComponent(query + ' Tokyo Japan')}`;
+        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=jp&q=${encodeURIComponent(query)}`;
         const res = await fetch(url, { headers: { 'Accept-Language': 'ja,zh-TW,en' } });
         if (!res.ok) return null;
         const data = await res.json();
@@ -2134,7 +2163,13 @@
       const origCoord = await resolveTextCoord(originLabel);
       const destCoord = await resolveTextCoord(destLabel);
       if (!origCoord || !destCoord) {
-        delete activityEstimateMap[id];
+        activityEstimateMap[id] = {
+          mode: newMode,
+          loading: false,
+          error: true,
+          duration: '未能定位起點或終點',
+          distance: '',
+        };
         renderItinerary();
         return;
       }
@@ -2166,7 +2201,25 @@
         renderItinerary();
       } catch (e) {
         console.warn('Route estimate failed:', e);
-        delete activityEstimateMap[id];
+        const origFallback = origCoord && destCoord ? haversineKm(origCoord, destCoord) * 1.25 : null;
+        if (origFallback !== null) {
+          const mins = estimateTravelMinutes(newMode, origFallback, null);
+          activityEstimateMap[id] = {
+            mode: newMode,
+            loading: false,
+            error: false,
+            distance: `${origFallback.toFixed(1)} km（直線估算）`,
+            duration: formatDurationMins(mins),
+          };
+        } else {
+          activityEstimateMap[id] = {
+            mode: newMode,
+            loading: false,
+            error: true,
+            duration: '路線估算暫時無法連線',
+            distance: '',
+          };
+        }
         renderItinerary();
       }
     };
@@ -2235,10 +2288,14 @@
       'odaiba': [35.6291, 139.7752],
     };
 
+    const SORTED_PLACE_ENTRIES = Object.entries(PLACE_COORDS).sort(
+      (a, b) => b[0].length - a[0].length
+    );
+
     function getCoordForText(text) {
       if (!text) return null;
-      const lower = text.toLowerCase();
-      for (const [k, v] of Object.entries(PLACE_COORDS)) {
+      const lower = String(text).toLowerCase().replace(/\s+/g, ' ').trim();
+      for (const [k, v] of SORTED_PLACE_ENTRIES) {
         if (lower.includes(k)) return v;
       }
       return null;
@@ -2265,6 +2322,7 @@
 
     window.fitRouteMapBounds = function () {
       if (!routeMap || lastRoutePoints.length === 0) return;
+      routeMap.invalidateSize();
       if (lastRoutePoints.length === 1) {
         routeMap.setView(lastRoutePoints[0], 15);
       } else {
@@ -2297,7 +2355,7 @@
       if (geocodeCache[query]) return geocodeCache[query];
 
       try {
-        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query + ' Tokyo Japan')}`;
+        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=jp&q=${encodeURIComponent(query)}`;
         const res = await fetch(url, { headers: { 'Accept-Language': 'ja,zh-TW,en' } });
         if (!res.ok) return null;
         const data = await res.json();
@@ -2327,8 +2385,10 @@
         items.forEach(({ act, idx, coord }) => {
           const pinNum = idx + 1;
           const key = `${dayObj.day}-${act.id}`;
-          const safeTitle = (act.title || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          const safeTitle = escapeHtml(act.title || '');
           const shortTitle = safeTitle.length > 14 ? safeTitle.slice(0, 14) + '…' : safeTitle;
+          const safeTime = escapeHtml(act.time || '');
+          const safeLocateLabel = escapeHtml(act.mapsQuery || act.destination || '自動推斷');
 
           if (coord) {
             pts.push(coord);
@@ -2342,7 +2402,7 @@
             });
 
             const marker = L.marker(coord, { icon }).addTo(routeLayerGroup);
-            marker.bindPopup(`<div style="font-size:12px;line-height:1.4;"><strong>Day ${dayObj.day} ・ ${pinNum}</strong><br/><span style="color:#C53030;font-weight:700;">${act.time}</span><br/>${safeTitle}</div>`);
+            marker.bindPopup(`<div style="font-size:12px;line-height:1.4;"><strong>Day ${dayObj.day} ・ ${pinNum}</strong><br/><span style="color:#C53030;font-weight:700;">${safeTime}</span><br/>${safeTitle}<br/><span style="color:#64748b;font-size:10px;">定位：${safeLocateLabel}</span></div>`);
             routeMarkersByKey[key] = { coord, marker };
 
             legendItems.push(
@@ -2387,8 +2447,11 @@
       const immediateEntries = daysToShow.map((dayObj) => {
         const color = dayColors[(dayObj.day - 1) % dayColors.length];
         const items = dayObj.activities.map((act, idx) => {
-          const cleaned = cleanMultiLocationQuery(act.mapsQuery || act.destination || act.title || '');
-          const coord = getCoordForText(cleaned) || getCoordForText(act.mapsQuery) || getCoordForText(act.destination) || null;
+          const primaryQuery = act.mapsQuery || act.destination || '';
+          const coord =
+            getCoordForText(primaryQuery) ||
+            getCoordForText(cleanMultiLocationQuery(act.title || '')) ||
+            null;
           return { act, idx, coord };
         });
         return { dayObj, color, items };
@@ -2560,7 +2623,7 @@
         mapAside.classList.remove('hidden');
         btnMap.className = 'flex-1 py-2 rounded-lg text-xs font-bold bg-white text-navy shadow-sm transition';
         btnList.className = 'flex-1 py-2 rounded-lg text-xs font-bold text-slate-600 transition';
-        setTimeout(() => { if (routeMap) routeMap.invalidateSize(); window.fitRouteMapBounds(); }, 100);
+        setTimeout(() => { if (routeMap) routeMap.invalidateSize(); window.fitRouteMapBounds(); }, 200);
       } else {
         listEl.classList.remove('hidden');
         mapAside.classList.add('hidden', 'lg:block');
@@ -2812,7 +2875,7 @@
         }
       });
       if (tab === 'itinerary') {
-        setTimeout(() => { if (routeMap) routeMap.invalidateSize(); renderRouteMap(); }, 100);
+        setTimeout(() => { if (routeMap) routeMap.invalidateSize(); renderRouteMap(); }, 200);
       }
       if (tab === 'overview') renderOverview();
       if (tab === 'budget') renderBudget();
@@ -3027,12 +3090,12 @@
                       </div>
 
                       <h3 class="activity-title text-base font-bold text-navy leading-snug">
-                        ${act.title}
+                        ${escapeHtml(act.title)}
                       </h3>
 
                       ${
                         act.routeLabel
-                          ? `<p class="text-xs font-semibold text-winterRed mt-1">🔀 ${act.routeLabel}</p>`
+                          ? `<p class="text-xs font-semibold text-winterRed mt-1">🔀 ${escapeHtml(act.routeLabel)}</p>`
                           : ''
                       }
                       ${
@@ -3042,15 +3105,18 @@
                           if (est.loading) {
                             return `<p class="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 bg-creamDark border border-amber-200 px-2 py-0.5 rounded-full mt-1">計算中…</p>`;
                           }
+                          if (est.error) {
+                            return `<p class="inline-flex items-center gap-1 text-[11px] font-bold text-winterRed bg-winterRedSoft border border-winterRed/30 px-2 py-0.5 rounded-full mt-1">⚠️ ${escapeHtml(est.duration)}</p>`;
+                          }
                           return `<p class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full mt-1">
-                            ${TRAVEL_MODE_LABELS[travelMode] || ''} 估算：${est.duration}${est.distance ? `（約 ${est.distance}）` : ''}
+                            ${TRAVEL_MODE_LABELS[travelMode] || ''} 估算：${escapeHtml(est.duration)}${est.distance ? `（約 ${escapeHtml(est.distance)}）` : ''}
                           </p>`;
                         })()
                       }
 
                       ${
                         act.transit
-                          ? `<p class="text-sm text-slate-700 mt-1.5 leading-relaxed">${act.transit}</p>`
+                          ? `<p class="text-sm text-slate-700 mt-1.5 leading-relaxed">${escapeHtml(act.transit)}</p>`
                           : ''
                       }
 
@@ -3061,7 +3127,7 @@
                                 ? 'bg-warmGoldSoft text-amber-950 border border-warmGold/40 font-medium'
                                 : 'bg-cream text-slate-600 border border-amber-200/60'
                             }">
-                              💡 ${act.note}
+                              💡 ${escapeHtml(act.note)}
                             </div>`
                           : ''
                       }
@@ -3120,7 +3186,7 @@
                             act.hasBookingImage
                               ? `<button
                                   type="button"
-                                  onclick="window.openBookingImageModal(${dayObj.day}, '${act.id}', '${(act.title || '').replace(/'/g, "\\'")}' )"
+                                  data-img-title="${escapeHtml(act.title || '')}" onclick="window.openBookingImageModal(${dayObj.day}, '${act.id}', this.dataset.imgTitle)"
                                   class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-sm"
                                 >
                                   🖼️ 查看憑證${act.bookingImageKb ? ` (${act.bookingImageKb}KB)` : ''}
